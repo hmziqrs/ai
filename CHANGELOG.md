@@ -90,6 +90,12 @@ versioning is [SemVer](https://semver.org/), released as git tags (`vX.Y.Z`).
   removes retired workflow skills/agents/saved engines from global directories.
 - **Repo restructured by kind.** `zcode/` → `harness/zcode/` — harness-specific kits live
   under `harness/`, cross-harness skills in top-level categories.
+- **`archive/` is now absolute never-read.** Archived and legacy material may never be
+  opened, searched, listed, or inspected for any reason — not for context, curiosity, or
+  relevance. The only permitted interaction is a mechanical, user-requested `git mv`
+  restoration (move without reading; readable only once back in the active tree). Enforced
+  in AGENTS.md (injected into every agent via injectAgentsMd), install.md, llms.txt,
+  z-project-init, and archive/README.md.
 
 ## [1.0.0] - 2026-09-22
 

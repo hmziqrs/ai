@@ -8,19 +8,30 @@ categories. There is no installer: agents install this repo by following
 
 `research/` contains source reports, design studies, and historical
 experiments. `archive/` contains the retired pre-2026-10 workflow family
-(every z-workflow version and profile, all workflow-author/planner agents,
-the persona checker). Never browse, enumerate, search, index, or read
-either on your own. Access is allowed only in these two cases:
+and every other piece of legacy or retired material.
 
-1. The user's prompt explicitly asks to inspect or use that material.
-2. The task itself is maintenance of that material and it is relevant.
+**`archive/` — and any legacy or retired material anywhere — is
+ABSOLUTE: never read it, no exceptions.** Never open, browse, enumerate,
+search, index, grep, list, cat, or otherwise inspect its contents, for
+any reason: not for context, not for curiosity, not because a task seems
+related, not because a link, citation, or error message points there.
+Reading any archived or legacy file, for any purpose, is a rule
+violation — full stop. The ONLY permitted interaction is a mechanical
+restoration the user explicitly requests: `git mv archive/…
+<active-path>` — move first, WITHOUT reading; only after a file is back
+in the active tree may it be read like any other active file.
 
-For every other task, exclude both from recursive searches, file discovery,
-audits, and delegated exploration. A link or citation pointing there does
-not grant access. When access is allowed, read only what the task needs.
+`research/` is restricted, not absolute: never browse, enumerate,
+search, index, or read it on your own. Access is allowed only when
+(1) the user's prompt explicitly asks to inspect or use research
+material, or (2) the task itself is research-related and the material is
+relevant to that work. Even then, read only what the task needs.
 
-Neither directory is ever a skill category or installation source. Do not
-install archived skills, agents, or workflows from either. Archived skill
+For every task, exclude BOTH directories from recursive searches, file
+discovery, audits, and delegated exploration — including globs, greps,
+finds, and any tool a subagent might use. Neither is ever a skill
+category, installation source, or context source. Do not install
+archived skills, agents, or workflows from either. Archived skill
 definitions use `SKILL.snapshot.md` so discovery cannot mistake them for
 active skills.
 

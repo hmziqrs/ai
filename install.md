@@ -13,9 +13,13 @@ Installable content comes in two kinds (see [README.md](README.md)):
   categories apply to every harness.**
 
 `research/` contains source reports and historical snapshots; `archive/`
-contains the retired pre-2026-10 workflow family. Exclude both from all
-discovery and copy operations. Installation does not authorize reading
-either; follow the access rule in [AGENTS.md](AGENTS.md).
+contains the retired pre-2026-10 workflow family and all other legacy
+material. Exclude both from all discovery and copy operations. **Never
+read anything under `archive/` — absolute, no exceptions**; the only
+permitted interaction is a mechanical, user-requested `git mv`
+restoration (move without reading; see AGENTS.md). Installation does not
+authorize reading `research/` either — follow the access rule in
+[AGENTS.md](AGENTS.md).
 
 ## Installation policy: Global Core vs Per-Project Niche (hard rule)
 

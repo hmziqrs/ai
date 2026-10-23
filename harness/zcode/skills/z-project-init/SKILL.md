@@ -66,7 +66,7 @@ Inspect the target project's manifests (`Cargo.toml`, `src-tauri/Cargo.toml`, `s
 
 ### Step 1 — Locate `hmziqrs/ai` and record its snapshot commit
 
-1. Resolve the local `hmziqrs/ai` source directory (never read or copy anything under `research/` or `archive/`):
+1. Resolve the local `hmziqrs/ai` source directory (nothing under `archive/` may EVER be read — it is move-only, absolute; nothing under `research/` or `archive/` may be read or copied):
    - Use the path provided by the user, the current workspace if it is `hmziqrs/ai`, or a clean clone of `https://github.com/hmziqrs/ai.git`.
 2. Record the exact snapshot metadata from the `hmziqrs/ai` repository:
    - `sourceCommit`: `git -C <aiRepo> rev-parse HEAD`

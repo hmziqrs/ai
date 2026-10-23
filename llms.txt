@@ -26,9 +26,11 @@ symlinks; `find ~/.zcode/agents -type l` and
 `find <project>/.zcode/agents -type l` printing nothing confirms none.
 
 `research/` and `archive/` are excluded from installation and routine
-exploration. Read them only when the user explicitly requests that
-material or the task is maintenance of it. Follow the hard rule in
-[AGENTS.md](AGENTS.md).
+exploration. **Never read anything under `archive/` or any legacy/retired
+material — absolute, no exceptions; the only interaction is a mechanical,
+user-requested `git mv` restoration (move without reading).** `research/`
+may be read only when the user explicitly requests it or the task is
+research-related. Follow the hard rule in [AGENTS.md](AGENTS.md).
 
 ## ZCode kit (`harness/zcode/`)
 
