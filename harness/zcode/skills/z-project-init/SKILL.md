@@ -1,170 +1,244 @@
 ---
 name: z-project-init
 description: >-
-  Initializes, audits, or updates a target project with per-project ZCode niche
-  sub-agents (.zcode/agents/z-*.md), niche domain skills (.agents/skills/),
-  and a versioned hmziqrs/ai snapshot manifest
-  (.zcode/hmziqrs-ai-snapshot.json). Enforces the global-vs-project split:
-  core agents (general-pro, general-flash, explore-flash, workflow-launcher)
-  and core skills (z-workflow, z-project-init) stay global, while niche
-  specialists and stack skills install per project. No workflow skills
-  install per project anymore. Use it when asked to initialize, install
-  into, update or check a project for ZCode or a stack's specialists.
+  Initialize, audit, or update one project's ZCode specialists and domain
+  skills, with a source commit and per-file snapshot for drift detection.
+  Use for project-local ZCode setup, stack-specific additions, and isolated
+  project updates. Global Core installation belongs to install.md.
 ---
 
 # z-project-init
 
-`z-project-init` initializes or updates a project's local ZCode harness configuration (`<project>/.zcode/` and `<project>/.agents/skills/`) from `hmziqrs/ai` and records the exact source commit and file hashes in `<project>/.zcode/hmziqrs-ai-snapshot.json`.
+Manage one project's `.zcode/agents/`, `.agents/skills/`, and
+`.zcode/hmziqrs-ai-snapshot.json` from `hmziqrs/ai`. Keep Global Core global
+and install only specialists and skills the target project needs.
 
-Installing all `z-*` specialists and stack-specific skills globally bloats every session's agent/skill index and forces every project on the machine to update simultaneously whenever `hmziqrs/ai` changes. This skill isolates niche sub-agents and domain skills to the project that actually uses them and pins each project to an explicit `hmziqrs/ai` snapshot.
+## Scope and modes
 
-## When to Use
+Resolve the target project root from the user's path or current project;
+in a monorepo, use the requested workspace boundary. Resolve its canonical
+path and ensure project destinations cannot coincide with global stores.
+A request to review this skill itself does not authorize installing it into
+the current repo.
 
-Use this skill when the user asks to:
-- Initialize a repository or project for ZCode sub-agents (`z-project-init`, "init zcode for this project", "install niche agents/skills for this repo").
-- Add a specific stack's specialists (such as GPUI, Tauri, Rust superopt, Axum, Svelte, Astro, ElysiaJS, Cloudflare, TanStack, or Flutter) to one project.
-- Check whether a project's installed `.zcode/` agents and skills have drifted from its recorded `hmziqrs/ai` snapshot, or upgrade one project to a newer `hmziqrs/ai` commit without touching other projects.
-- Clean up niche agents or retired workflow skills that were installed into global `~/.zcode/` or project `.zcode/skills/` directories.
+- **Initialize / add:** select matching artifacts and copy them into the
+  target. Preserve previously managed selections unless the user asks to
+  reconcile or remove them.
+- **Audit / check:** report drift, missing prerequisites, dependency gaps,
+  and the proposed changes. Do not copy, delete, install dependencies,
+  clone repositories, upgrade a snapshot, or write any project/global files.
+- **Update:** compare the existing snapshot with disk before replacing
+  managed files. Preserve the recorded selections and add newly required
+  dependencies. A stack disappearing is a removal proposal, not permission
+  to delete that stack's files.
 
-## Global vs Per-Project Policy (Hard Rule)
+State the target, mode, source revision, selections, and affected paths.
+Proceed under the user's existing setup/update authorization. Ask only
+when the target is ambiguous or an affected file needs a decision; do not
+add a routine plan-approval gate. Do not change application code, manifests,
+project rules, the target's Git state, or any other project's installation.
 
-Never mix global core files with per-project niche files:
+## Installation boundaries
 
-| Tier | Scope & Destination | Exact Content |
+| Content | Destination | Policy |
 |---|---|---|
-| **Global Core Agents** | `~/.zcode/agents/` (machine-wide, regular files, never symlinks) | **Only the 4 core agents:** `general-pro.md`, `general-flash.md`, `explore-flash.md`, `workflow-launcher.md`. Never install these into `<project>/.zcode/agents/`, and never install `z-*.md` into `~/.zcode/agents/`. |
-| **Global Core Skills** | `~/.zcode/skills/` (machine-wide, whole folders) | **Only the 2 general skills:** `z-workflow/`, `z-project-init/`. Never copy ZCode harness skills into `~/.agents/skills/`. |
-| **Global Universal Baseline Skills** | `~/.agents/skills/` (machine-wide, whole folders) | **Only universal cross-project policies:** `antislop-copy/`, `code-comments/`, `test-quality-guardrails/`, `test-quality-tdd-agents/`, `test-quality-audit/`. |
-| **Per-Project Niche Sub-Agents** | `<project>/.zcode/agents/` (regular files, never symlinks) | **Only the `z-*.md` specialists** required by `<project>`'s actual manifests and deliverables. |
-| **Per-Project Niche Domain Skills** | `<project>/.agents/skills/` (whole folders) | **Only the stack/domain skills** required by `<project>`: `languages/rust/rust-*` (`rust-superopt`, `rust-simd-crates`, `rust-simd-kernels`, `rust-parallel-cache`, `rust-fast-architecture`), `product/*`, `testing/*`, and required external framework skills (`gpui-kit`, `gpui-kit-design-guides`, `tauri-v2`, `tauri`, `svelte-code-writer`, `cloudflare`, etc.). |
-| **Per-Project Snapshot Manifest** | `<project>/.zcode/hmziqrs-ai-snapshot.json` | Records the `hmziqrs/ai` commit SHA, timestamp, detected stack profiles, and per-file `sha256` hashes for drift detection and isolated per-project updates. |
+| Core agents: `general-pro`, `general-flash`, `explore-flash`, `workflow-launcher` | `~/.zcode/agents/` | Global-only; regular files |
+| Harness skills: `z-workflow`, `z-project-init` | `~/.zcode/skills/` | Global-only; whole folders |
+| Baseline: `antislop-copy`, `code-comments`, `test-quality-guardrails`, `test-quality-tdd-agents`, `test-quality-audit` | `~/.agents/skills/` | Global universal policies |
+| Selected active `z-*` specialists | `<project>/.zcode/agents/` | Project-local; regular files |
+| Selected category and external domain skills | `<project>/.agents/skills/` | Project-local; whole folders |
 
-**No workflow skills install per project.** `z-workflow` and `z-project-init` are global-only; the entire previous workflow family (original z-workflow, v2–v13, z-proflow/z-flashflow/z-liteflow, z-gpui/tauri/super-rustflow) is retired in the source repo's `archive/` and is never installed anywhere.
+Never put harness skills in `.agents/skills/` or install workflow skills
+per project. Check only the named active Global Core prerequisites and
+report missing ones. Do not repair, update, or clean global directories as
+part of project setup; use the source repo's `install.md` only when the
+user also requested Global Core installation/update. Preserve unrelated
+user-managed agents and skills. An explicitly requested self-contained
+checkout may include local copies of baseline category skills; record them
+as domain skills, never copy the core agents or harness skills locally.
 
-## Stack-to-Artifact Matrix
+**Restricted material:** never read, enumerate, search, hash, copy, or
+otherwise inspect `archive/` or legacy/retired material anywhere. The only
+permitted interaction is an explicitly requested mechanical
+`git mv archive/… <active-path>` restoration, without reading first.
+`research/` is outside this skill's installation and discovery scope.
+Exclude both directories before recursive discovery, including in target
+projects and external sources. Bound operations to selected active source
+folders and validated managed paths; do not scan entire `.zcode/` trees
+for old installs. If existing snapshot metadata references retired
+artifacts, report a blocked migration without probing those paths or
+silently dropping their records. Installation is not authorization to
+inspect or remove retired material.
 
-Inspect the target project's manifests (`Cargo.toml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `package.json`, `wrangler.toml`/`wrangler.jsonc`/`cloudflare.config.ts`, `svelte.config.*`, `astro.config.*`, `pubspec.yaml`) before selecting artifacts. Select only the profiles that match the project or the user's explicit request:
+## Select artifacts from evidence
 
-| Detected project stack / trigger | Per-project `.zcode/agents/` to copy | Per-project `.agents/skills/` (`hmziqrs/ai` + external dependencies) |
+Inspect manifests and workspace members within the target boundary:
+`Cargo.toml` (including workspace dependencies and dependency aliases),
+`src-tauri/Cargo.toml`, `tauri.conf.json` / `tauri.conf.json5` /
+`Tauri.toml`, `package.json`, `wrangler.toml` / `wrangler.json` /
+`wrangler.jsonc`, `cloudflare.config.ts`, `svelte.config.*`,
+`astro.config.*`, and `pubspec.yaml`. Use relevant active source only when
+manifests are insufficient. Exclude generated/vendor directories and
+restricted material. A filename, generic `agents` package, or benchmark
+directory alone does not establish every related stack.
+
+Combine matching rows, deduplicate by artifact identity, and explain the
+selection. Explicit user requests can select a profile before its scaffold
+exists. Conditional additions require the corresponding feature or task;
+framework presence alone does not require i18n, SIMD, performance campaigns,
+or both desktop and mobile tooling. Read the selected active agent's skill
+routing to resolve required dependencies and compatible versions.
+
+| Stack / task | Project agents (names omit `.md`) | Domain skills and conditions |
 |---|---|---|
-| **Base project pin** (every initialized project) | `z-security-auditor.md` | None (uses global `code-comments` and `test-quality-*` from `~/.agents/skills/`, or copies them locally if the project requests a self-contained checkout) |
-| **Rust library / binary / service** (`Cargo.toml` present) | `z-rust-engineer.md`, `z-rust-async-engineer.md` (when `tokio`/`futures`/`compio` present), `z-unsafe-ffi-auditor.md` (when `unsafe`/FFI/SIMD present) | External: `rust-best-practices`, `rust-testing`, `rust-async-patterns` (when async) |
-| **Rust performance / optimization** (hot-path crates, `benches/`, `criterion`/`divan`, or user opt-in) | `z-rust-perf-engineer.md`, `z-rust-memory-engineer.md`, `z-rust-simd-engineer.md`, `z-rust-async-engineer.md`, `z-unsafe-ffi-auditor.md` | From `hmziqrs/ai`: `rust-superopt/`, `rust-simd-crates/`, `rust-simd-kernels/`, `rust-parallel-cache/`, `rust-fast-architecture/`. External when applicable: `rust-string-perf`, `rust-succinct-structures`, `rust-service-comms`, `rust-embedded-storage` |
-| **Rust terminal UI** (`ratatui` in `Cargo.toml`) | `z-rust-engineer.md`, `z-rust-async-engineer.md` (when `tokio`/`futures`/`compio` present) | External: `ratatui-tui-blacktop`, `ratatui-tui-pedronauck`, `tui-use` (drives the TUI during verification), `rust-best-practices`, `rust-testing` |
-| **GPUI desktop app** (`gpui-kit` or `gpui` in `Cargo.toml`) | `z-gpui-engineer.md`, `z-native-device-verifier.md`, `z-rust-engineer.md`, `z-rust-async-engineer.md`, `z-unsafe-ffi-auditor.md` (+ `z-rust-perf-engineer.md` / `z-rust-memory-engineer.md` when needed) | External: `gpui-kit`, `gpui-kit-design-guides`, `open-computer-use`, `rust-best-practices`, `rust-testing`, `rust-async-patterns`. From `hmziqrs/ai`: `rust-i18n/` |
-| **Tauri v2 desktop / mobile app** (`src-tauri/tauri.conf.json` or `tauri` in `Cargo.toml`) | `z-tauri-integrator.md`, `z-native-device-verifier.md`, `z-qa-evaluator.md`, `z-rust-engineer.md`, `z-rust-async-engineer.md`, `z-unsafe-ffi-auditor.md` + matching frontend specialist (`z-svelte-engineer.md`, `z-tanstack-engineer.md`, `z-astro-engineer.md`) | External: `tauri-v2`, `tauri`, `understanding-tauri-architecture`, `calling-rust-from-tauri-frontend`, `configuring-tauri-permissions`, `integrating-tauri-js-frontends`, `agent-browser`, `open-computer-use`, `mobile-automation`, `mobilecli`, `rust-best-practices`, `rust-testing` + frontend skills. From `hmziqrs/ai`: `sveltekit-paraglide/` (Svelte frontend) or `astro-i18n/` (Astro frontend) |
-| **Axum / Tower HTTP service** (`axum` in `Cargo.toml`) | `z-axum-engineer.md`, `z-rust-engineer.md`, `z-rust-async-engineer.md` | External: `axum-web-framework`, `axum-code-review`, `rust-service-comms`, `rust-async-patterns`, `rust-best-practices`, `rust-testing` |
-| **Svelte 5 / SvelteKit** (`svelte` in `package.json`) | `z-svelte-engineer.md`, `z-qa-evaluator.md` | External: `svelte-code-writer`, `svelte-core-bestpractices` (+ `shadcn-svelte`, `TanStack Form`, `agent-browser` when applicable). From `hmziqrs/ai`: `sveltekit-paraglide/` |
-| **Astro** (`astro` in `package.json`) | `z-astro-engineer.md`, `z-qa-evaluator.md` | External: `astro` (+ `starwind-ui`, `seo-audit`, `programmatic-seo` when applicable). From `hmziqrs/ai`: `astro-i18n/` |
-| **TanStack** (`@tanstack/*` in `package.json`) | `z-tanstack-engineer.md` | External: package-matched TanStack Intent / community skills per `z-tanstack-engineer.md` |
-| **Cloudflare Workers / D1 / R2 / KV / DO** (`wrangler.*`, `cloudflare.config.ts`, `@cloudflare/*`, `agents`) | `z-cloudflare-engineer.md` | External: `cloudflare`, `workers-best-practices` (+ `durable-objects`, `wrangler`, `cf-cli`, `workers-profiling`, `agents-sdk`, `drizzle-orm-d1` as needed) |
-| **ElysiaJS** (`elysia` in `package.json`) | `z-elysiajs-engineer.md` | External: `elysiajs` (+ `better-auth`, `drizzle-orm-d1` when applicable) |
-| **Flutter / Dart** (`pubspec.yaml` with `flutter`) | `z-flutter-engineer.md`, `z-native-device-verifier.md` | External: `flutter-*` and `dart-*` skills matching the project's tasks (+ `mobile-automation`, `mobilecli` for on-device verification). From `hmziqrs/ai`: `flutter-slang/` |
-| **PRD, site-recon or parity work** (explicit request only; framework-agnostic) | `z-qa-evaluator.md` (when the project has a web UI) + the project's selected `z-*.md` stack specialists from the rows above | From `hmziqrs/ai` (`product/` and `testing/` categories): `prd-authoring/`, `site-recon/`, `parity-testing/` |
+| Rust crate | `z-rust-engineer`; `z-rust-async-engineer` for async; `z-unsafe-ffi-auditor` for unsafe/FFI | External: `rust-best-practices`, `rust-testing`; `rust-async-patterns` for async |
+| Rust optimization requested or demonstrated hot paths | `z-rust-perf-engineer`; memory, SIMD, async, or unsafe specialists only for that work | Bundled: `rust-superopt`, then `rust-simd-crates`, `rust-simd-kernels`, `rust-parallel-cache`, `rust-fast-architecture` as relevant. External: `rust-string-perf`, `rust-succinct-structures`, `rust-service-comms`, `rust-embedded-storage` as relevant |
+| Ratatui | `z-rust-engineer`; async specialist when used | External: a version-compatible `ratatui-tui-blacktop` or `ratatui-tui-pedronauck`; `tui-use` for runtime verification, plus Rust requirements |
+| GPUI / GPUI Kit | `z-gpui-engineer`, `z-rust-engineer`; `z-native-device-verifier` for live verification | External: `gpui-kit`, `gpui-kit-design-guides`; async skills when used; `open-computer-use` for desktop verification. Bundled: `rust-i18n` when localizing with that crate |
+| Tauri v2 | `z-tauri-integrator`, matching Rust/frontend specialists; `z-native-device-verifier` for native verification, `z-qa-evaluator` for browser QA | External: `tauri-v2`, `tauri`, `understanding-tauri-architecture`, `calling-rust-from-tauri-frontend`, `configuring-tauri-permissions`, `integrating-tauri-js-frontends`, plus matching Rust/frontend skills. Verification tooling only for selected targets: `agent-browser` (web), `open-computer-use` (desktop), `mobilecli` / `mobile-automation` (mobile) |
+| Axum | `z-axum-engineer`, `z-rust-engineer`, `z-rust-async-engineer` | External: `axum-web-framework`, `axum-code-review`, `rust-service-comms`, `rust-async-patterns`, Rust requirements |
+| Svelte / SvelteKit | `z-svelte-engineer`; `z-qa-evaluator` for web QA | External: `svelte-code-writer`, `svelte-core-bestpractices`; `shadcn-svelte`, Svelte-compatible TanStack Form guidance, `agent-browser` as applicable. Bundled: `sveltekit-paraglide` for Paraglide/SvelteKit localization |
+| Astro | `z-astro-engineer`; `z-qa-evaluator` for web QA | External: `astro`; `starwind-ui`, `seo-audit`, `programmatic-seo` when applicable. Bundled: `astro-i18n` for localization |
+| TanStack packages | `z-tanstack-engineer` | External: only the installed package/version/framework's matching skills, per the agent's routing; do not infer React, Router, or Start from Query/Table alone |
+| Cloudflare runtime/bindings | `z-cloudflare-engineer` | External: `cloudflare`, `workers-best-practices`; `durable-objects`, `wrangler`, `cf-cli`, `workers-profiling`, `agents-sdk`, `drizzle-orm-d1` as applicable |
+| ElysiaJS | `z-elysiajs-engineer` | External: `elysiajs`; `better-auth`, `drizzle-orm-d1` only when used |
+| Flutter | `z-flutter-engineer`; `z-native-device-verifier` for live verification | External: task-matched `flutter-*` / `dart-*` skills; `mobilecli` / `mobile-automation` for mobile verification. Bundled: `flutter-slang` when using slang localization |
+| Security review requested or required by project | `z-security-auditor` | Its task-matched dependencies; do not make every project install an unrelated specialist |
+| PRD / reference-site recon / parity testing requested | Stack specialists; `z-qa-evaluator` for web QA | Bundled: only the requested `prd-authoring`, `site-recon`, `parity-testing` capabilities |
+| Consumer-facing Website Specification audit requested | `z-web-spec-auditor` | Bundled: `specification-website`, `web-spec-audit`; external browser/SEO skills only for the requested checks |
 
-## Execution Procedure
+Bundled skills live in active top-level category directories (for example
+`languages/rust/`, `i18n/`, `product/`, `testing/`, `web-spec/`, `copy/`,
+and `coding/`). Discover active `SKILL.md` folders in these categories and
+new categories, including nested groups, excluding `harness/`, `research/`,
+`archive/`, and known retired material before traversal. No category
+registration is required; install flat by folder name. Check that bundled
+folder and frontmatter names agree and are unique. If the required active artifact is
+absent, report it; never substitute a similarly named retired artifact.
 
-### Step 1 — Locate `hmziqrs/ai` and record its snapshot commit
+## Execution
 
-1. Resolve the local `hmziqrs/ai` source directory (nothing under `archive/` may EVER be read — it is move-only, absolute; nothing under `research/` or `archive/` may be read or copied):
-   - Use the path provided by the user, the current workspace if it is `hmziqrs/ai`, or a clean clone of `https://github.com/hmziqrs/ai.git`.
-2. Record the exact snapshot metadata from the `hmziqrs/ai` repository:
-   - `sourceCommit`: `git -C <aiRepo> rev-parse HEAD`
-   - `sourceShortCommit`: `git -C <aiRepo> rev-parse --short=7 HEAD`
-   - `sourceDirty`: `git -C <aiRepo> status --porcelain` (warn if non-empty so uncommitted source edits are noted in the snapshot)
+### 1. Resolve an active source and revision
 
-### Step 2 — Check global core prerequisites (`~/.zcode/` and `~/.agents/skills/`)
+Use the user's `hmziqrs/ai` path or the current workspace if it is that
+repo. Otherwise, in a mutating mode, clone
+`https://github.com/hmziqrs/ai.git` without checkout and materialize only
+permitted active paths; never check out restricted directories or retired
+material. Do not reset or switch a user's source checkout. If the desired
+revision differs from its HEAD, use a separate source checkout restricted
+the same way, even when that commit is already available locally.
 
-1. Verify that `~/.zcode/agents/` contains the 4 global core agents as regular files (`general-pro.md`, `general-flash.md`, `explore-flash.md`, `workflow-launcher.md`) and that `find ~/.zcode/agents -type l` prints nothing. If any of the 4 core agents are missing, install them to `~/.zcode/agents/`.
-2. Verify that `~/.zcode/skills/` contains the 2 global core skills (`z-workflow`, `z-project-init`) and that `~/.agents/skills/` contains the 5 universal baseline skills (`antislop-copy`, `code-comments`, `test-quality-guardrails`, `test-quality-tdd-agents`, `test-quality-audit`).
-3. Check whether any retired or misplaced entries exist globally: `z-*.md` specialists, any `z-workflow-v2` … `z-workflow-v13`, `z-proflow`, `z-flashflow`, `z-liteflow`, `z-gpui-workflow`, `z-tauri-workflow`, `z-super-rustflow` skill folders, the retired `workflow-author*`/`workflow-planner*` agent files in `~/.zcode/agents/`, or legacy saved workflows (`zflow-engine.dwf.ts`, `shipflow-queue.dwf.ts`) in `~/.zcode/workflows/`. Report them to the user and remove them from the global directories when the user confirms.
+Use the requested revision. Initialize/add with an existing snapshot
+defaults to its recorded commit; update defaults to the resolved source
+checkout's HEAD. Fresh initialization uses that HEAD. Audit defaults to
+the snapshot's recorded commit for provenance comparison; if the user asks
+for an upgrade preview, compare the requested revision or available HEAD.
+Audit may read a permitted existing source but cannot create a checkout.
+Without one, compare disk to snapshot and report source checks unavailable.
 
-### Step 3 — Detect `<project>` stack and check existing snapshot for local drift
+Once the source directory is at the chosen revision, record
+`git -C <aiRepo> rev-parse HEAD` and
+`git -C <aiRepo> rev-parse --short=7 HEAD`. Determine `sourceDirty` only
+over selected active source paths, with
+`git -C <aiRepo> status --porcelain -- <selected-active-source-paths>`;
+never run unrestricted status/discovery over the source tree. A dirty
+source is commit-plus-recorded-file-hashes, not an exact clean commit pin.
+Report that distinction. Verify the selected source does not change while
+staging and copying; restart comparison if it does.
 
-1. Inspect `<project>`'s manifests and select the matching rows from the Stack-to-Artifact Matrix above.
-2. If `<project>/.zcode/hmziqrs-ai-snapshot.json` already exists:
-   - Read its `sourceCommit` and `installed` file list.
-   - Compute `shasum -a 256` on each currently installed file in `<project>/.zcode/` and `<project>/.agents/skills/` and compare it against the `sha256` recorded in `hmziqrs-ai-snapshot.json`.
-   - If any file on disk differs from its recorded snapshot hash, report the locally modified file(s) and ask the user before overwriting them.
-   - **Retired-content cleanup:** this repo no longer ships any workflow skills, saved engines, or the Shipflow artifacts. When any of `<project>/.zcode/skills/z-workflow/`, `<project>/.zcode/skills/z-workflow-v*/`, `<project>/.zcode/skills/z-proflow/`, `z-flashflow/`, `z-liteflow/`, `z-gpui-workflow/`, `z-tauri-workflow/`, `z-super-rustflow/`, `<project>/.zcode/skills/shipflow/`, `<project>/.zcode/workflows/shipflow-queue.dwf.ts`, `<project>/.zcode/workflows/zflow-engine.dwf.ts`, `<project>/.zcode/agents/shipflow-*.md`, `<project>/.zcode/agents/workflow-author*.md`, `<project>/.zcode/agents/workflow-planner*.md`, or the legacy `z-gh-operator.md` / `z-pr-merge-steward.md` / `z-queue-sentinel.md` / `z-github-project-manager.md` / `z-product-owner.md` / `z-api-contract-engineer.md` / `z-database-migration-engineer.md` / `z-product-flow-analyst.md` / `z-accessibility-auditor.md` / `z-ci-diagnostician.md` files exists, list them in the plan, delete them during Step 4 (after the same local-modification confirmation as above, with a note that everything is preserved in the source repo's `archive/` and git history), remove their entries from the snapshot's `installed` lists, and remove `<project>/.zcode/skills/` or `<project>/.zcode/workflows/` if left empty.
-3. Present the proposed per-project plan to the user (or proceed directly when the user's prompt already specified the exact target project and stack):
-   - Target `<project>` root and `hmziqrs/ai` snapshot (`<sourceShortCommit>`).
-   - Niche agents → `<project>/.zcode/agents/`
-   - Bundled `hmziqrs/ai` domain skills → `<project>/.agents/skills/`
-   - External skill dependencies to verify or install in `<project>/.agents/skills/`.
+### 2. Read the snapshot and build a file-level change plan
 
-### Step 4 — Copy real files and write `<project>/.zcode/hmziqrs-ai-snapshot.json`
+Read [references/snapshot.md](references/snapshot.md) for the schema,
+path validation, complete inventories, external dependency ownership, and
+migration rules. Validate metadata before following any recorded path.
+Unknown schemas, unsafe paths, or references to restricted material block
+mutation; report them without probing their targets.
 
-1. Create `<project>/.zcode/agents/` and (when domain skills are selected) `<project>/.agents/skills/`.
-2. Delete any retired files identified in Step 3. Copy the selected `harness/zcode/agents/z-*.md` files to `<project>/.zcode/agents/` as **regular files** (`cp`, never `ln -s`). Never copy `general-pro.md`, `general-flash.md`, `explore-flash.md`, or `workflow-launcher.md` into `<project>/.zcode/agents/`.
-3. Copy selected `hmziqrs/ai` domain skills (such as `languages/rust/rust-*`) wholesale into `<project>/.agents/skills/<skill-name>/`, never from `research/` or `archive/`.
-4. Write `<project>/.zcode/hmziqrs-ai-snapshot.json` with the exact schema below:
+For each selected active artifact, compare **old snapshot, current disk,
+and desired source**. Check every owned file, including skill references,
+scripts, and assets. Report missing, modified, added, removed, and unchanged
+files separately. Limit target inventory to selected active skill folders;
+exclude restricted material before descent. Preserve unrelated artifacts.
 
-```json
-{
-  "schemaVersion": 2,
-  "sourceRepo": "hmziqrs/ai",
-  "sourceUrl": "https://github.com/hmziqrs/ai",
-  "sourceCommit": "<40-char git rev-parse HEAD>",
-  "sourceShortCommit": "<7-char short SHA>",
-  "sourceDirty": false,
-  "installedAt": "<YYYY-MM-DDTHH:MM:SSZ>",
-  "detectedStacks": ["rust", "gpui"],
-  "globalCore": {
-    "agents": [
-      "general-pro",
-      "general-flash",
-      "explore-flash",
-      "workflow-launcher"
-    ],
-    "skills": [
-      "z-workflow",
-      "z-project-init"
-    ],
-    "baselineSkills": [
-      "antislop-copy",
-      "code-comments",
-      "test-quality-guardrails",
-      "test-quality-tdd-agents",
-      "test-quality-audit"
-    ]
-  },
-  "installed": {
-    "agents": [
-      {
-        "name": "z-gpui-engineer",
-        "path": ".zcode/agents/z-gpui-engineer.md",
-        "sha256": "<64-char sha256>"
-      }
-    ],
-    "domainSkills": [
-      {
-        "name": "rust-superopt",
-        "path": ".agents/skills/rust-superopt/SKILL.md",
-        "sha256": "<64-char sha256>"
-      }
-    ],
-    "externalSkillDependencies": [
-      {
-        "name": "gpui-kit",
-        "status": "present-local",
-        "resolvedPath": ".agents/skills/gpui-kit/SKILL.md"
-      }
-    ]
-  }
-}
-```
+- Replace or remove an owned file automatically only when disk still
+  matches its recorded baseline and that action is in the requested scope.
+- An affected locally modified file, user-added file, untracked destination
+  collision, or locally deleted managed file needs an explicit resolution
+  before overwrite, deletion, or restoration. If disk already equals the
+  desired source, it needs no overwrite; adopting it into management must
+  be included in the stated plan.
+- For an existing installation without a usable snapshot, do not assume
+  ownership. Present adoption/replacement choices for collisions.
+- Remove obsolete **active managed files** when the source removes them;
+  never recursively delete a destination folder or delete untracked files.
+  Retired/restricted material stays outside this procedure.
+- Retain previously managed selections by default. Removing a whole active
+  artifact requires a requested reconciliation/removal; validate drift
+  first. Do not silently repin unchanged selections from another commit.
 
-Snapshots with `schemaVersion: 1` are upgraded in place during Step 4: their `personaKitVersion` / `personaKitSha256` fields and `installed.workflowSkills` lists are dropped along with the files they described.
+Include external dependency checks from Step 3 in the plan. Resolve all
+affected conflicts before changing any managed files, including dependency
+files. Audit continues through those read-only checks and skips Step 4.
 
-### Step 5 — Verify and report
+### 3. Resolve external dependencies
 
-Run these checks before reporting completion:
-1. **No symlinks:** `find <project>/.zcode/agents -type l` prints nothing.
-2. **No global-only core agents leaked into project:** none of `general-pro.md`, `general-flash.md`, `explore-flash.md`, `workflow-launcher.md` exists in `<project>/.zcode/agents/`.
-3. **No harness skills in `.agents/skills/`:** none of `z-workflow`, `z-project-init`, or any retired workflow skill exists in `<project>/.agents/skills/` or `~/.agents/skills/`.
-4. **No workflow skills per project:** `<project>/.zcode/skills/` contains no `z-*` workflow folders at all (it may be absent).
-5. **Snapshot hash verification:** every entry in `installed.agents` and `installed.domainSkills` exists on disk and its `shasum -a 256` equals the recorded `sha256`.
-6. **No retired or legacy files:** `<project>/.zcode/agents/` contains no `shipflow-*.md`, `workflow-author*.md`, `workflow-planner*.md`, or the legacy operator/audit agent files listed in Step 3; `<project>/.zcode/skills/` contains no workflow folders; `<project>/.zcode/workflows/` contains neither `shipflow-queue.dwf.ts` nor `zflow-engine.dwf.ts`; and the snapshot lists none of them.
+Use the selected agents' routing and the session's available-skills index.
+Verify actual files and applicable versions; an index label alone is not
+proof of installation. Prefer a permitted existing source or the upstream
+source named by that agent. In audit mode, report dependency availability,
+compatibility, scope, and ownership without installing anything; finish
+with the proposed plan and Step 5's read-only verification/report.
 
-End by reporting the recorded `sourceCommit`, the installed per-project agents and skills, any missing external skill dependencies, any retired workflow files removed, and that **ZCode loads agents at session start — restart ZCode or open a new session in `<project>`**.
+In a mutating mode, plan copies of required compatible skill folders
+into `<project>/.agents/skills/`, as real files, when covered by the user's
+setup request. Preserve user-managed copies; never silently claim them as
+owned or overwrite them. Record source/revision when available. Stage and
+copy dependencies together with bundled artifacts in Step 4, after all
+affected conflicts are resolved.
+
+An existing global skill is a session dependency, not a project-local
+installation. Report missing, globally available, incompatible, or
+policy-blocked dependencies honestly; do not claim the project is
+self-contained until required local copies exist. Do not install a CLI,
+run a remote installer, change global skill stores, or bypass a source
+allowlist to resolve a missing skill. Missing dependencies block only the
+affected readiness claims; report partial setup if others can be installed.
+
+### 4. Copy and publish the verified snapshot
+
+Stage the approved desired files outside the destination folders. Reject
+symlinked source artifacts and symlinked destination ancestors rather than
+following them; regular copies must stay within the target root. Create
+only required project-local directories. Copy complete selected skill
+folders, preserving executable modes, without nesting a second copy on
+reruns. Reconcile using the approved file plan so removed source files do
+not linger and user-added files survive. Never copy global core agents or
+harness skills into the project.
+
+Recheck affected disk baselines immediately before mutation. Verify final
+bytes and inventories against the staged source, then write the snapshot
+to a sibling temporary file and atomically replace the old manifest last.
+Use one source revision for all bundled artifacts; do not publish a mixed
+revision snapshot. On failure preserve the previous manifest, report any
+partially changed paths, and do not report success or silently accept those
+paths as a fresh baseline.
+
+### 5. Verify and report
+
+- Each managed agent is a regular file at its recorded project-local path.
+- Every managed skill file exists and hashes correctly, including support
+  files; the managed inventory matches the selected source inventory.
+- This run installed no core agents or harness skills per project, and
+  changed no globals or unrelated project files. Check named active paths,
+  not unrestricted directory scans for retired artifacts.
+- External dependency statuses match observed scope and ownership. Report
+  unresolved requirements and any incomplete snapshot coverage.
+- A repeated run with the same source and selections proposes no content
+  changes; leave the snapshot and its timestamp unchanged on a no-op.
+
+Report mode, target, source commit and dirty status, installed/updated/removed
+active artifacts, preserved conflicts, blocked migrations, and dependency
+gaps. Audit reports findings and a plan only. After a mutating run, state:
+**ZCode loads agents at session start — restart ZCode or open a new session
+in `<project>`.** Do not launch a workflow or claim runtime verification as
+part of setup.

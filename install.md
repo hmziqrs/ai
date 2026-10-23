@@ -60,26 +60,22 @@ globally.
    - `coding/test-quality-guardrails/`
    - `coding/test-quality-tdd-agents/`
    - `coding/test-quality-audit/`
-4. Update Global Core = re-copy the folders/files above, then run the
-   cleanup step below.
+4. Update Global Core = compare and re-copy only the active folders/files
+   above. Preserve local modifications and unrelated user-managed content.
+   A project-only `z-project-init` run checks these prerequisites but never
+   changes global installations unless the user also requests that work.
 
-### Cleanup of retired workflow installs (run on every update)
+### Retired installations and the access rule
 
-The pre-2026-10 workflow family is retired into `archive/`. When updating
-an existing machine, remove these from the **global** directories (only
-copies — the repo keeps everything in `archive/`):
-
-- `~/.zcode/skills/`: `z-workflow-v2` … `z-workflow-v13`, `z-proflow`,
-  `z-flashflow`, `z-liteflow`, `z-gpui-workflow`, `z-tauri-workflow`,
-  `z-super-rustflow` (the fresh `z-workflow` replaces the old one).
-- `~/.zcode/agents/`: `workflow-author.md`, `workflow-author-flash.md`,
-  `workflow-planner.md`, `workflow-planner-flash.md`,
-  `workflow-author-v9.md` … `workflow-author-v12.md`.
-- `~/.zcode/workflows/`: `zflow-engine.dwf.ts` and any other
-  `z-*`/`shipflow-*` saved engines.
-- `<project>/.zcode/skills/` in initialized projects: the niche workflow
-  folders above (reported by `z-project-init`, removed after the usual
-  local-modification confirmation).
+The previous workflow family is retired. The hard rule in
+[AGENTS.md](AGENTS.md) applies to retired copies anywhere, including global
+and project installations: do not enumerate, inspect, hash, or delete them
+as part of installation/update. Do not scan directories to discover them.
+If permitted snapshot metadata already references retired artifacts,
+report that migration is blocked and preserve the snapshot. Do not claim
+cleanup occurred. The only permitted interaction with archived content is
+an explicitly requested mechanical `git mv` restoration, without reading
+first; ordinary install/update authorization does not grant that action.
 
 ## Step 2 — Per-Project Niche install (`z-project-init` + snapshot manifest)
 
@@ -96,54 +92,50 @@ follow [`harness/zcode/skills/z-project-init/SKILL.md`](harness/zcode/skills/z-p
    `languages/rust/rust-*`, and for PRD / site-recon / parity work
    `product/prd-authoring`, `product/site-recon`,
    `testing/parity-testing`) into `<project>/.agents/skills/`.
-4. **Write `<project>/.zcode/hmziqrs-ai-snapshot.json`** recording
-   `sourceRepo: "hmziqrs/ai"`, `sourceCommit`
-   (`git -C <aiRepo> rev-parse HEAD`), `detectedStacks`, and
-   `installed.{agents,domainSkills,externalSkillDependencies}` with
-   per-file `sha256` hashes.
-5. **Updating one project:** run `z-project-init` in `<project>`. It
-   compares disk against the snapshot first (blocking on any locally
-   modified file until confirmed), replaces only that project's niche
-   files from the target commit, removes files this repo no longer ships
-   (including the retired workflow skills listed above and legacy
-   shipflow/zflow artifacts) together with their snapshot entries, and
-   writes the new snapshot without affecting any other project.
+4. **Write `<project>/.zcode/hmziqrs-ai-snapshot.json`** only after
+   successful copy/verification, recording `sourceRepo: "hmziqrs/ai"`,
+   `sourceCommit`, `sourceDirty`, `detectedStacks`, and
+   `installed.{agents,domainSkills,externalSkillDependencies}`. Record a
+   separate `sha256` entry for **every copied file**, including references,
+   scripts, and assets. Keep external provenance and ownership separate
+   from the bundled repo's commit. See the skill's
+   [snapshot contract](harness/zcode/skills/z-project-init/references/snapshot.md).
+5. **Updating one project:** compare snapshot, disk, and selected source
+   before copying. Resolve affected local edits, local deletions, and
+   untracked collisions first; preserve unrelated files. Reconcile obsolete
+   active managed files without recursive destination deletion. Restricted
+   or retired artifacts block migration rather than being inspected or
+   removed. Publish the new snapshot last, without changing globals or
+   another project.
+6. **Audit/check only:** report the same comparisons and proposed plan
+   without copying files, installing dependencies, or changing the snapshot.
 
-## Skills-only via skills.sh (optional)
+## Skills-only installation
 
-```sh
-npx skills add hmziqrs/ai -g -a zcode -y
-```
-
-Archived definitions under `research/` and `archive/` use
-`SKILL.snapshot.md`; never select either for installation.
-
-Installs SKILL.md packs into `~/.zcode/skills/` (other `-a` targets:
-claude-code, cursor, universal, …). Scope what you install: this is for
-the cross-harness category packs — the z-flow skills belong to the ZCode
-kit (Step 1). Skills only — the sub-agent definitions under
-`harness/zcode/agents/` still need Step 1.
+The same Global Core / Per-Project Niche split applies when installing only
+skills. Copy the five baseline category folders globally and selected
+active domain folders per project, following the paths above. Do not run
+an unscoped whole-repo skill installer: discovery must exclude restricted
+material before traversal, and harness skills have a different destination.
 
 ## Verify (ZCode)
 
-- **Global Core:**
-  - `ls ~/.zcode/agents/` lists **only** `general-pro.md`,
-    `general-flash.md`, `explore-flash.md`, and `workflow-launcher.md`
-    (no `z-*.md`, no retired workflow agents).
-    `find ~/.zcode/agents -type l` prints nothing.
-  - `ls ~/.zcode/skills/` lists **only** `z-workflow` and `z-project-init`
-    (plus non-repo skills); no `z-workflow-v*`, no `z-proflow` /
-    `z-flashflow` / `z-liteflow` / niche workflow folders.
-  - `ls ~/.agents/skills/` includes the 5 universal baseline skills — and
-    no ZCode workflow skills.
-- **Per-Project Niche (when initialized):**
-  - `<project>/.zcode/hmziqrs-ai-snapshot.json` exists and records
-    `sourceCommit` and matching `sha256` hashes for every installed agent
-    and domain skill.
-  - `<project>/.zcode/agents/` contains only the project's selected
-    `z-*.md` specialists as regular files, and none of the 4 global core
-    agents.
-  - `<project>/.zcode/skills/` contains no workflow skills at all.
+Use explicit active paths and the validated snapshot, not unrestricted
+`ls`/`find` over installations that may contain retired material.
+
+- **Global Core:** verify the 4 named core agent files are regular files,
+  the 2 named harness skill folders are under `~/.zcode/skills/`, and the
+  5 baseline category folders are under `~/.agents/skills/`. Preserve
+  unrelated content; do not claim absence of retired installs from these
+  scoped checks.
+- **Per-Project Niche:** verify all managed agents and every skill support
+  file against the snapshot, including managed external dependencies.
+  Confirm this run installed no core agents or harness skills per project,
+  used real files, and changed no global installations. Report missing
+  dependencies or incomplete ownership coverage instead of declaring full
+  readiness.
+- **No-op:** rerunning with identical source and selections produces no
+  content changes and leaves the snapshot timestamp unchanged.
 - Agents load at session start: restart ZCode or open a new session, then
   Settings → Subagents lists the copied agents.
 
@@ -189,5 +181,6 @@ before dispatch.
 
 ## Report back
 
-State the agents and skills now present, any retired workflow installs you
-removed, and that a restart / new session is required to load the agents.
+State the mode, source commit and dirty status, agents and skills installed
+or updated, unresolved dependencies or blocked migrations, and that a
+restart / new session is required to load newly copied agents.

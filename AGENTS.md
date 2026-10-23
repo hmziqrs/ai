@@ -143,8 +143,8 @@ session start: restart or a new session is required.
 
 ## When asked to update an installed kit
 
-Re-run the Global Core procedure in `install.md` for global files — it
-also removes retired workflow skills and agents from the global
-directories — or run `z-project-init` inside a specific project to compare
+Re-run the Global Core procedure in `install.md` for active global files,
+respecting the retired-material access rule above, or run `z-project-init`
+inside a specific project to compare
 its `<project>/.zcode/hmziqrs-ai-snapshot.json` against disk, update only
 that project's niche agents and skills, and write the new snapshot.

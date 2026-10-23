@@ -120,9 +120,11 @@ Every category skill installs for every harness:
 
 1. **Point an AI agent at this repo.** It reads `llms.txt` and follows
    [install.md](install.md).
-2. **skills.sh, skills only.** `npx skills add hmziqrs/ai -g -a zcode -y`
-   copies the SKILL.md packs into `~/.zcode/skills/`. It skips the
-   sub-agent definitions; use path 1 for those.
+2. **Skills only.** Follow the scoped copy procedure in
+   [install.md](install.md): the five baseline category skills install
+   globally, selected domain skills per project, and the two harness skills
+   only into `~/.zcode/skills/`. Whole-repo installer discovery does not
+   enforce these boundaries or the restricted-material access rule.
 
 ## Adding content
 

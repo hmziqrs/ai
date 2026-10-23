@@ -22,8 +22,8 @@ enforces a strict **Global Core vs Per-Project Niche** split:
   record their `hmziqrs/ai` commit SHA and file hashes in
   `<project>/.zcode/hmziqrs-ai-snapshot.json`.
 Agent definitions must be regular files — ZCode's discovery silently skips
-symlinks; `find ~/.zcode/agents -type l` and
-`find <project>/.zcode/agents -type l` printing nothing confirms none.
+symlinks. Verify the named active agent files individually; do not scan
+installation trees that may contain restricted retired material.
 
 `research/` and `archive/` are excluded from installation and routine
 exploration. **Never read anything under `archive/` or any legacy/retired
@@ -39,7 +39,7 @@ research-related. Follow the hard rule in [AGENTS.md](AGENTS.md).
 - [harness/zcode/agents/general-pro.md](harness/zcode/agents/general-pro.md): full-tools judgment agent pinned to glm-5.3 — complex implementation, audit verdicts, continue/stop decisions.
 - [harness/zcode/agents/workflow-launcher.md](harness/zcode/agents/workflow-launcher.md): full-access Flash HIGH launcher for z-workflow — does everything pre-workflow (explores, bootstraps an uninitialized project, parses optional phases and round budgets from the brief, plans every area), then writes one fresh dynamic-workflows script where each area runs its own phase chain with zero global barriers, and launches it with CreateWorkflow.
 - [harness/zcode/skills/z-workflow/SKILL.md](harness/zcode/skills/z-workflow/SKILL.md): the only workflow skill — parallel by default with zero global phase barriers. Every task is its own area running its own chain (implement → optional audit → optional test → …) inside its own fan-out callback, so an area advances the moment its own work lands. Optional verification phases run only when the brief names them (default 1 round, explicit N, or until-zero-issues) and attach per area — vision/browser only to UI-producing areas, native testing only to device-targeting areas; per-area checks stay scoped to the area's own files; whole-tree gates run once at the final join. Areas carry niche personas distilled from matching z-* specialists; model pins are per subagent inside the script (implementers default GLM-5.3-Flash at HIGH, main-tier GLM-5.3 only on request, vision interpreters always Flash — the only vision-capable model), so one workflow mixes models across areas and phases. Testing phases use the matching capture tooling — agent-browser (web), open-computer-use (desktop), mobilecli (mobile), tui-use (TUI) — with z-qa-evaluator / z-native-device-verifier personas; shared devices serialize through one FIFO device-operator subagent. No git worktrees, branches or commits — areas edit the current checkout directly. Fresh script per task, nothing saved, live per-area board. references/proven-patterns.md catalogues ten campaign-verified mixed-model workflow shapes the launcher plans from.
-- [harness/zcode/skills/z-project-init/SKILL.md](harness/zcode/skills/z-project-init/SKILL.md): per-project ZCode initializer and snapshot manager — inspects project manifests, installs only the required niche `z-*` sub-agents and domain skills, and writes `.zcode/hmziqrs-ai-snapshot.json` for drift detection and isolated per-project updates while keeping the core agents global.
+- [harness/zcode/skills/z-project-init/SKILL.md](harness/zcode/skills/z-project-init/SKILL.md): per-project ZCode initializer and snapshot manager — selects required niche agents and domain skills from project evidence, protects local edits, and records every copied file in `.zcode/hmziqrs-ai-snapshot.json`. Audit mode is read-only; project updates leave global installs alone. The linked snapshot contract covers ownership, external dependencies, and incomplete older snapshots.
 
 The ZCode kit also supplies reusable `z-*` domain and verification
 personas, including `z-qa-evaluator` (skeptical browser QA against
