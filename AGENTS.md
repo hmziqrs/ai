@@ -105,9 +105,13 @@ says so, and "until zero issues" when the brief says so (bounded by an
 amendable cap, reported honestly if unconverged). Phases attach per area,
 not globally — vision and browser phases apply only to UI-producing areas,
 native testing only to device-targeting areas; an area without a phase
-simply has a shorter chain. Each area's implementer and checkers carry a
-niche persona distilled from the matching `z-*` specialist when one exists
-(the project's `.zcode/agents/` first). Model pins are per subagent inside
+simply has a shorter chain. Each area's implementer and checkers run
+under the matching `z-*` specialist's whole file body, loaded at run time
+from the agent file itself (the project's `.zcode/agents/` first, then
+the kit) — full role, rules, boundaries, and skill routing, verbatim; the
+agent file is the single source of truth for direct dispatch and workflow
+personas alike, so neither a lossy summary nor a stale pasted copy.
+Model pins are per subagent inside
 the script (a ZCode platform feature): implementers default
 GLM-5.3-Flash (HIGH), a main-tier GLM-5.3 area only on explicit request,
 and vision interpreters are ALWAYS GLM-5.3-Flash — the only vision-capable

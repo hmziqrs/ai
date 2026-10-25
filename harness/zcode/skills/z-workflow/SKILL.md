@@ -113,11 +113,14 @@ platform rules that bite) — the launcher plans from that catalogue.
    and flash vision rounds as sibling phases of the same run. Only if a
    host genuinely rejects the pins at compile may the run fall back
    (run-wide `subagent_model` or the session model), with the deviation
-   disclosed in the run's notes — never fake a pin. Each area's
-   implementer and checkers carry a niche persona distilled from the
-   matching `z-*` specialist when one exists (the project's
-   `.zcode/agents/` first), so niche work gets specialist judgment instead
-   of a generic prompt.
+   disclosed in the run's notes — never fake a pin. Each area's implementer
+   and checkers run under the matching `z-*` specialist's WHOLE file body,
+   loaded at RUN time from the agent file itself (the project's
+   `.zcode/agents/` first, then the kit; canonical resolver in
+   `references/specialist-personas.md`) — role, rules, boundaries, and the
+   full skill-routing table, verbatim, because workflow subagents can load
+   those skills; never a lossy summary and never a stale pasted copy. No
+   match → plain implementer persona.
 8. **A live board, not a wall of logs.** The run publishes an areas board
    (columns per phase: implementing, auditing, testing, done, failed) and
    reports each area's transition as it happens — the pipelining is visible
@@ -125,6 +128,9 @@ platform rules that bite) — the launcher plans from that catalogue.
 9. **One area's failure costs one area.** Per-area errors are caught and
    reported; the run keeps the other areas' work.
 10. **Fresh script per task.** Never SaveWorkflow a script, never reuse a
-    past script, never build a standing engine.
+    past script, never build a standing engine. (The platform's replayable
+    saved runs, shipped v3.15.1, are deliberately NOT used — a fresh script
+    per task is this skill's design; see `references/evolution.md` for why
+    the standing-engine family was retired.)
 11. **Honest, short report.** What each area produced, what failed, what
     never converged — a few sentences. No ceremony.

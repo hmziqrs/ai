@@ -17,8 +17,9 @@ launcher picks from these when planning a run; nothing else is needed.
   (cross-page consistency, final synthesis).
 - Per-subagent model pins live IN the script (`model("…GLM-5.3$high")`) —
   they survive the coordinator's submission even when a subagent context
-  claims otherwise. Vision interpreters are ALWAYS GLM-5.3-Flash (the only
-  vision-capable model), HIGH.
+  claims otherwise (a shipped platform feature since v3.15.1). Vision
+  interpreters are ALWAYS GLM-5.3-Flash (the only vision-capable model),
+  HIGH.
 - Fix rounds are bounded (default 1) and an area's fix round holds only
   that area. Report `{converged, rounds}` honestly when a cap hits.
 - Auditors/judges return ONLY actionable findings — an interface whose
@@ -54,6 +55,40 @@ launcher picks from these when planning a run; nothing else is needed.
 - **Scale ceiling:** 8 concurrent areas (contract max), alternating
   GLM-5.3/GLM-5.3-Flash implementers, per-area `node --check` gates, and a
   join smoke requiring all 8 modules (Σ=36). All green.
+
+## Later live verifications
+
+- **Persona lane (2026-10-23):** the launcher read exactly one matching
+  specialist (`harness/zcode/agents/z-rust-engineer.md`, kit fallback — the
+  project had no `.zcode/agents/`), distilled its standards into per-area
+  `system` personas, and named the subagents after the specialty
+  (`Rust engineer · wc`, `Rust engineer · stats`). Persona delivery is
+  per-area, not run-wide: each actor's model-io rollout carries its own
+  area's persona text and none of the sibling's phrases. Two-area Rust run
+  (binary + library-with-unit-tests), both script gates green (build +
+  byte-exact behavior; `cargo test` 6/6), all subagents GLM-5.3-Flash$high
+  pins accepted at the coordinator's submission. Contract upgraded later the
+  same day (user direction): a persona is now the specialist's WHOLE file
+  body verbatim — frontmatter stripped, one adapter line on top, the ask
+  wins on conflicts — never a summary.
+- **Whole-specialist persona (2026-10-23, follow-up run):** the specialist's
+  entire body (4,454 chars of `z-rust-engineer.md`) embedded as the
+  subagent's `system` persona reached the actor intact — its rollout
+  carries file-body-only strings (boundary routing, edition-2024 rules,
+  every routing-table row) that never appeared in the ask — and the routing
+  table was actionable, not decorative: the implementer loaded
+  `rust-best-practices` (chapters 01, 05) and `rust-testing` per the table;
+  the area's gate went green (`cargo test -p spread`, 15/15), one area on
+  GLM-5.3-Flash$high. This proves the platform side; launcher-side
+  embedding takes effect for launchers spawned under the updated agent
+  definition (agents load at session start).
+- **Runtime specialist loading (2026-10-23, niche campaign):** 20 green
+  niche-mix runs (plus 2 precursors) drove the final mechanism — personas
+  load at RUN time from the agent file (project `.zcode/agents/` first,
+  then the kit), whole body verbatim, with an in-run `contractLine`
+  verbatim-quote gate as the durable persona-delivery proof. Catalogue and
+  synthesis: `references/niche-runs.md`; mechanism:
+  `references/specialist-personas.md`.
 
 ## Canonical fragment — per-area state machines, zero global barriers
 
