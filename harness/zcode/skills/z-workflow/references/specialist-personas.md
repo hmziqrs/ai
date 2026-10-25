@@ -60,18 +60,11 @@ const persona = await specialistPersona("z-rust-engineer", "You are a careful im
 const impl = agent("Rust engineer · area", { system: persona, model: MODELS.flash });
 ```
 
-Verified on-platform (2026-10-23): relative read, absolute read, catchable
-miss, frontmatter strip, whole-body delivery to the actor's system prompt
-(file-body-only strings present in the rollout, absent from the ask), and
-routed-skill loading by the persona'd subagent. The niche-mix verification
-matrix lives in `references/niche-runs.md`.
-
 ## Verifying persona delivery inside the run (the durable way)
 
-Model-io rollout files are PRUNED when a run settles (observed 2026-10-23:
-a completed run's actor files disappeared within seconds), so post-hoc
-rollout greps are not a dependable verification path. The durable evidence
-lives IN the run instead:
+Model-io rollout files are pruned when a run settles, so post-hoc rollout
+greps are not a dependable verification path. The durable evidence lives
+IN the run instead:
 
 - Every persona'd subagent's typed result carries
   `contractLine`: one sentence copied VERBATIM from its specialist

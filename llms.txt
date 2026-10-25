@@ -43,8 +43,11 @@ research-related. Follow the hard rule in [AGENTS.md](AGENTS.md).
 
 The ZCode kit also supplies reusable `z-*` domain and verification
 personas, including `z-qa-evaluator` (skeptical browser QA against
-acceptance criteria) and `z-security-auditor` (read-only diff security
-audit). Agent descriptions select expertise; the coordinator assigns
+acceptance criteria), `z-security-auditor` (read-only diff security
+audit), `z-nextjs-engineer` (Next.js/React), `z-react-native-engineer`
+(React Native/Expo), and `z-hono-engineer` (Hono across
+Bun/Node/Deno/Cloudflare Workers).
+Agent descriptions select expertise; the coordinator assigns
 scope and explicit analysis, implementation, or review authority.
 
 ## Cross-harness skill categories

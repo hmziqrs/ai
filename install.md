@@ -179,6 +179,20 @@ copies or official source URLs. `z-tanstack-engineer` references existing
 per-package TanStack skills directly. Resolve only relevant dependencies
 before dispatch.
 
+`z-nextjs-engineer` is the Next.js/React specialist; framework guidance
+comes from the official versioned Next.js/React docs (no packaged skill
+exists for these stacks), routing to `react-doctor`; `tailwind`,
+`better-auth`, `drizzle-orm-d1`, and `agent-browser` only when used.
+`z-react-native-engineer` is the React Native/Expo specialist, drawing
+on the official React Native/Expo docs, routing to `tailwind` when the
+project uses NativeWind, with live device verification
+through the `z-native-device-verifier` agent using `mobilecli` /
+`mobile-automation`. `z-hono-engineer` is the Hono specialist across
+Bun/Node/Deno/Cloudflare Workers, drawing on the official Hono docs;
+Workers deployments route to `z-cloudflare-engineer` plus the
+Cloudflare-maintained skills, with `better-auth` / `drizzle-orm-d1` only
+when used.
+
 ## Report back
 
 State the mode, source commit and dirty status, agents and skills installed

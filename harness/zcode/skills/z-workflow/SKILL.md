@@ -26,9 +26,9 @@ notifs      done        ████►      ████►                 ←
 Built entirely on the bundled `dynamic-workflows` skill — ZCode's own workflow
 authoring contract. This skill adds no engine, no templates, no saved
 workflows: every run is a fresh script written for that one task. The
-skill's `references/proven-patterns.md` catalogues ten campaign-verified
-workflow shapes (chains, model mixes, deterministic gates, and the
-platform rules that bite) — the launcher plans from that catalogue.
+skill's `references/proven-patterns.md` catalogues ten verified workflow
+shapes (chains, model mixes, deterministic gates, and the platform rules
+that bite) — the launcher plans from that catalogue.
 
 ## When to use it
 
@@ -128,9 +128,8 @@ platform rules that bite) — the launcher plans from that catalogue.
 9. **One area's failure costs one area.** Per-area errors are caught and
    reported; the run keeps the other areas' work.
 10. **Fresh script per task.** Never SaveWorkflow a script, never reuse a
-    past script, never build a standing engine. (The platform's replayable
-    saved runs, shipped v3.15.1, are deliberately NOT used — a fresh script
-    per task is this skill's design; see `references/evolution.md` for why
-    the standing-engine family was retired.)
+    past script, never build a standing engine. (The platform's
+    replayable saved runs exist; this skill deliberately does not use
+    them — a fresh script per task is the design.)
 11. **Honest, short report.** What each area produced, what failed, what
     never converged — a few sentences. No ceremony.

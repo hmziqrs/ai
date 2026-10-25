@@ -126,11 +126,14 @@ checks are scoped to that area's own files/targets. No git worktrees,
 branches, or commits — areas edit the current checkout directly. The run
 publishes a live per-area board. Flash subagents unless the user asks
 otherwise; fresh script per task; never SaveWorkflow or build a standing
-engine. The full contract lives in the skill's `SKILL.md`, and
-`references/proven-patterns.md` catalogues the ten campaign-verified
-workflow shapes (October 2026: fourteen mixed-model runs, all green — ten
-workflow types plus device-lane, interactive-browser, and 8-area scale
-tests) the launcher plans from.
+engine. The full contract lives in the skill's `SKILL.md`, with two
+operational references — `references/proven-patterns.md` (the verified
+workflow shapes the launcher plans from) and
+`references/specialist-personas.md` (the runtime persona mechanism). The
+skill folder carries no history: the evolution record and the 20-run
+campaign catalogue are published as the appendices of the blog post
+`workflow-skills-journey` in the blog repository (`~/os/blog`), and the
+short verification log lives under `research/harness/zcode/`.
 
 The entire previous workflow family — the original z-workflow, versions
 v2–v13, the z-proflow / z-flashflow / z-liteflow profiles, the
