@@ -2,9 +2,9 @@
 
 Document correctness every page needs before anything else: doctype, language, encoding, viewport, title/description/canonical, favicons, colour scheme, Open Graph, feeds, and the CSS/Popover build-technique pages.
 
-Source: [The Website Specification](https://specification.website/spec/foundations/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.1, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/foundations/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/foundations/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.1, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/foundations/<slug>/.
 
-Checklist status (`meta/checklist.md`): **Required** — Doctype, html lang, meta charset, meta viewport, title · **Recommended** — meta description, canonical URL, favicons and app icons, meta color-scheme, Open Graph.
+Checklist status (`meta/checklist.md`): **Required** — Doctype, html lang, meta charset, meta viewport, title · **Recommended** — meta description, canonical URL, favicons and app icons, meta theme-color, meta color-scheme, Open Graph, feed discovery, feed content hygiene, Popover API, CSS anchor positioning, balanced text wrapping, CSS container queries.
 
 Severity legend:
 - high = breaks the platform contract or harms users
@@ -32,7 +32,7 @@ Severity legend:
 - **F-10 — Never disable pinch-zoom** (high · `meta-viewport`)
   Verify: `curl -s https://example.com/ | grep -iE 'user-scalable *= *no|maximum-scale'` returns nothing; pinch-to-zoom works on a real phone; Lighthouse flags zoom-disabling viewports.
 - **F-11 — Exactly one non-empty title in head** (high · `title`)
-  Verify: `curl -s https://example.com/ | grep -ic '<title'` equals 1 and the element contains non-whitespace text inside `<head>`.
+  Verify: `curl -s https://example.com/ | tr '\n' ' ' | grep -oiE '<head[ >].*</head>' | grep -oiE '<title[ >]' | wc -l` equals 1 (scoped to `<head>` so inline SVG titles do not count) and the element contains non-whitespace text.
 - **F-12 — Title rendered server-side, not via JS** (medium · `title`)
   Verify: `curl -s https://example.com/ | grep -i '<title'` shows the full title in the raw response with no JS executed.
 - **F-13 — Titles unique per page, page-specific part first** (medium · `title`)
@@ -82,7 +82,7 @@ Severity legend:
 - **F-35 — og:url matches canonical** (medium · `open-graph`)
   Verify: Extract `og:url` and the `link[rel=canonical]` href from the same page response and compare — they must be equal.
 - **F-36 — OG tags within the first 32 KB** (medium · `open-graph`)
-  Verify: `curl -s -r 0-32767 https://example.com/ | grep -c 'property="og:'` equals the count from a full page fetch.
+  Verify: `curl -s https://example.com/ | head -c 32768 | grep -o 'property="og:' | wc -l` equals the count from a full page fetch (the same pipeline without `head`; servers may ignore `curl -r`, and `grep -c` counts lines, not tags).
 - **F-37 — og:locale on multilingual pages** (low · `open-graph`)
   Verify: On pages with translated versions, `curl -s <url> | grep -i 'og:locale'` returns underscored values (e.g. `en_GB`), one per locale.
 - **F-38 — Feed announced with rel="alternate"** (low · `feed-discovery`)

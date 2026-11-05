@@ -5,9 +5,9 @@ description: Audit consumer-facing websites against The Website Specification (s
 
 ## What this is
 
-Offline audit checklists distilled from The Website Specification (specification.website, by Joost de Valk), which answers one question for consumer-facing sites: *what should a website have?* The spec's content is CC BY 4.0 and its code is MIT; these checklists carry that attribution, and the canonical spec pages live under `https://specification.website/spec/`.
+Offline audit checklists distilled from The Website Specification (specification.website, by Joost de Valk), which answers one question for consumer-facing sites: *what should a website have?* The spec's content is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and its code is MIT; these checklists are an adaptation of that content and carry that attribution, and the canonical spec pages live under `https://specification.website/spec/`.
 
-The checklists are built from a grep-cited research corpus kept at `.zflow/evidence/specweb/`: 182 spec pages fetched into `<category>/` folders, distilled per category, and consolidated in `research-report.md`, which holds a verbatim source quote for every entry. All 807 quotes were re-verified by fixed-string grep against the exact local source file each entry cites, and the fetch run recorded zero fetch failures, zero uncovered pages, and zero unverified quotes for every category.
+The checklists are built from a grep-cited research corpus kept at `.zflow/evidence/specweb/`: 182 files fetched (177 spec pages in `<category>/` folders plus 5 files in `meta/`), distilled per category, and consolidated in `research-report.md`, which holds a verbatim source quote for every entry. All 807 quotes were re-verified by fixed-string grep against the exact local source file each entry cites, and the fetch run recorded zero fetch failures, zero uncovered pages, and zero unverified quotes for every category.
 
 The live spec is the source of truth when reachable; these references are the offline fallback for planning and scoring. The audit bar comes from the corpus and the spec's statuses, never from personal taste.
 
@@ -19,7 +19,7 @@ The z-web-spec-auditor agent walks these checklists; its evidence rules, severit
 
 ## The bar
 
-The spec's status contract over 177 topics, counts re-verified by grep over the local `meta/checklist.md` mirror (36/87/48/6 = 177):
+The spec's status contract. Counts come from the local 2026-10-17 `meta/checklist.md` mirror (36/87/48/6 = 177); the live checklist on 2026-11-05 lists 178 topics (36/87/49/6) after one new Optional page, `agent-readiness/universal-commerce-protocol`:
 
 - **Required** — 36 items: "the platform breaks without it".
 - **Recommended** — 87 items: "a modern site should do it".
@@ -50,7 +50,7 @@ Never silently upgrade a recommended item to required, in severity or wording. T
 
 One scale, three levels, carried unchanged from the corpus. For a consumer-facing site the levels mean:
 
-- **high** — the platform breaks, a user group is excluded, or the site takes on security or legal exposure: the document-rendering floor is missing (doctype, charset, viewport, title); a WCAG Level A failure blocks users (contrast, labels, keyboard operability, focus visibility, captions); the transport or session layer is unsafe (no HTTPS/HSTS, weak cookie attributes, neutralised CSP); consent law is violated (tracking before opt-in, pre-ticked boxes, implied consent); search visibility is structurally broken (site-wide disallow, soft 404s, cloaking, fabricated reviews); or Core Web Vitals fail at the 75th percentile. Maps to Required items missing — and, inverted, to Avoid items present.
+- **high** — the platform breaks, a user group is excluded, or the site takes on security or legal exposure: the document-rendering floor is missing (doctype, charset, viewport, title); a WCAG A or AA failure blocks users (labels, keyboard operability, and captions are Level A; contrast and focus visibility are Level AA); the transport or session layer is unsafe (no HTTPS/HSTS, weak cookie attributes, neutralised CSP); consent law is violated (tracking before opt-in, pre-ticked boxes, implied consent); search visibility is structurally broken (site-wide disallow, soft 404s, cloaking, fabricated reviews); or Core Web Vitals fail at the 75th percentile. Maps to Required items missing — and, inverted, to Avoid items present.
 - **medium** — the site still works, but it loses reach, trust, speed, or compliance quality that a modern consumer site is expected to have: canonical and sitemap hygiene, security headers beyond the floor, caching and compression, agent-readiness surfaces, GPC handling, maintenance-page semantics, localised metadata. Maps to Recommended.
 - **low** — context-dependent polish or emerging conventions, quality debt rather than breakage: favicons detail, feed paging, WebSub ping discipline, TDMRep/DNS-AID/ARD-class conventions, account-conditional well-knowns, optional manifest fields. Maps to Optional and to Recommended items that are pure build technique.
 
@@ -127,30 +127,29 @@ Each reference lives at `references/<category>.md` relative to this skill's fold
 
 The corpus total of 807 quote blocks includes 98 meta-checklist restatements folded into the category status lines; the ten references carry the 709 deduplicated entries.
 
-**Deep references:** `references/deep/<category>.md` holds the verbatim spec pages for each of the ten categories, and `references/deep/checklist.md` holds the site's own checklist. Load them when a check fails, when remediation needs the full rule text or cited standards, or when working offline. They are a 2026-10-17 snapshot — check deltas via the specification-website skill (`get_changes`) before a fresh audit.
+**Deep references:** `references/deep/<category>.md` holds the verbatim spec pages for each of the ten categories, and `references/deep/checklist.md` holds the site's own checklist. Load them when a check fails, when remediation needs the full rule text or cited standards, or when working offline. They are a 2026-10-17 snapshot — check deltas via the specification-website skill (`get_changes`) before a fresh audit. On 2026-11-05, 173 of the 177 pages still matched the live text; `content-signals`, `robots-for-ai-crawlers`, `image-optimization`, and `scroll-driven-animations` had changed, and `universal-commerce-protocol` is not included. Some pages still name Lighthouse audits removed in Lighthouse 13; the performance checklist carries the current names.
 
 ## Pairing
 
 - **specification-website skill** — live lookups against the source of truth: `search` and `get_topic` pull the primary-source page behind any entry, `audit_url` generates per-URL audit plans, and `get_changes` reports spec deltas.
 - **MDN MCP** — how-it-works and Baseline context for the web-platform features entries reference (Popover API, container queries, speculation rules, and the like).
 
-Installed skills to route to when a check needs more than a shell:
+Skills to route to when a check needs more than a shell. They live outside this repo, so confirm each is installed first and otherwise mark the check not run:
 
 | Skill | Route to it for | Representative requirements |
 |---|---|---|
 | seo-audit | Full SEO-category pass: robots.txt, sitemaps, redirect chains, canonicals, indexing policy, headings, structured data, soft 404s | SEO-01–SEO-77 |
 | programmatic-seo | At-scale, template-driven SEO: URL-structure policy, sitemap index + image/video extensions and caps, internal-linking graphs, IndexNow pipelines | SEO-09, SEO-14–SEO-23, SEO-24–SEO-29, SEO-50–SEO-57, SEO-73–SEO-77 |
-| agent-browser | Browser-driven read-only auditing of the interactive surface: axe runs per template, keyboard walkthroughs, focus tracking, overlay and banner behaviour | A1–A88, PRV-11–PRV-23 |
+| agent-browser | Browser-driven read-only auditing of the interactive surface: axe runs per template, keyboard walkthroughs, focus tracking, overlay and banner behaviour; guided flows on real journeys (multi-step checkout/signup redundant entry, drag alternatives, cookie-banner paths) walked observe-and-abort | A1–A88, PRV-11–PRV-23 |
 | playwright-testing | Scripted, repeatable audit regression: RTL/LTR screenshot diffs, prerender and BFCache eligibility, consent-banner state machines (never commit a consent choice) | I18N-47, P-59–P-62, P-68–P-70, PRV-11–PRV-23 |
-| web-gui-tester | Guided GUI flows on real journeys — multi-step checkout/signup (redundant entry), drag alternatives, cookie-banner interaction paths, walked observe-and-abort | A52–A57, A76–A78, PRV-15–PRV-19 |
 | react-doctor | When the audited site is a React app and findings need code-level fixes: long-task/INP break-up, SSR/hydration of titles and content, dialog focus management, unload-listener removal | P-2, SEO-35, F-12, A18, P-68 |
 
 Everything else is verifiable from a shell (`curl`, `dig`, `openssl`, `xmllint`, `jq`) or a free scanner (PageSpeed Insights, SSL Labs, Internet.nl, validator.schema.org, validator.w3.org/feed) and needs no skill.
 
 ## Staying current
 
-The checklists mirror the corpus as of 2026-10-17; the status counts (36/87/48/6 over 177) and the 807 quote blocks were re-verified against it at that date. Record the corpus date in the report so the next audit knows which delta to pull.
+The checklists mirror the corpus as of 2026-10-17; the status counts (36/87/48/6 over 177) and the 807 quote blocks were re-verified against it at that date. Record the corpus date in the report so the next audit knows which delta to pull. Individual entries were corrected against primary sources on 2026-11-05, and those corrections are stated in the entries themselves.
 
-Before a fresh audit, check the delta through the specification-website skill — `get_changes` or the changelog RSS — and re-score any entry whose status or text moved.
+Before a fresh audit, check the delta through the specification-website skill — `get_changes` or the changelog RSS — and re-score any entry whose status or text moved. As of 2026-11-05, `get_changes({ since: "2026-10-17" })` returns five entries, summarised at the top of `references/agent-readiness.md` and `references/performance.md`; none changes a status.
 
 A status promotion (recommended → required, or optional → recommended) can flip a passing site to a failing one: an entry that passed last audit may now be a Required miss.

@@ -5,10 +5,9 @@ host, and which crates see it correctly. Shard/tile sizing must come from
 *this* data — never from an assumed flat "L3".
 
 Provenance: Apple Silicon numbers are **[measured]** on the research host
-(M3 Max, macOS 27, rustc 1.98.1), re-verified live 2026-09-29 by
-`sysctl -a | grep -Ei 'perflevel|cachelinesize'`. x86 server data is
-**[sourced]** from vendor specs/man pages — no Linux/x86 host was available
-in any research session.
+(M3 Max, macOS 27), re-verified live 2026-11-05 by reading the keys below with
+`sysctl`. x86 server data is **[sourced]** from vendor specs, man pages, and
+Wikipedia — no Linux/x86 host was available in any research session.
 
 ## Apple Silicon, measured (M3 Max)
 
@@ -18,7 +17,7 @@ Command:
 sysctl -a | grep -Ei 'perflevel|cachelinesize'
 ```
 
-Live readings on the research host (2026-09-29):
+Live readings on the research host (2026-11-05):
 
 | Key | Value | Meaning |
 |---|---|---|
@@ -36,7 +35,7 @@ Live readings on the research host (2026-09-29):
 
 - **The cluster consequence**: two private 16 MiB P-cluster L2s (32 MB total
   across P-cores). A 12-shard P-pool spans two cache domains — any structure
-  shared by all 12 shards lives twice-removed. Size shards per **6-core
+  shared by all 12 shards pays cross-cluster traffic. Size shards per **6-core
   cluster**, not per chip.
 - **No L3 is exposed.** Apple's system-level cache (SLC) does not appear in
   sysctl; the often-quoted **48 MB M3 Max SLC figure is community-measured**
@@ -55,8 +54,8 @@ Cache lines are 64 B on x86.
 | CPU | L1d | L2 | L3 / LLC | Topology shape |
 |---|---|---|---|---|
 | AMD Zen 4 (Genoa) | 32 KiB (+32 KiB L1i) | 1 MiB per core | 32 MiB per **8-core CCX** | Cross-CCX traffic = cross-die latency *within* a socket; SMT2 siblings share L1/L2 |
-| Intel Sapphire Rapids | 48 KiB | 2 MiB | ≤112.5 MiB | **Unified mesh LLC** — not per-CCX |
-| Intel Granite Rapids (2024) | 48 KiB (64 KiB L1i) | 2 MiB | 3 MiB/core, ≤128 P-cores | Mesh LLC |
+| Intel Sapphire Rapids | 48 KiB (+32 KiB L1i) | 2 MiB | ≤112.5 MiB (1.875 MiB/core, ≤60 cores) | **Unified mesh LLC** — not per-CCX |
+| Intel Granite Rapids (2024) | 48 KiB (+64 KiB L1i) | 2 MiB | 504 MB on the 128-core Xeon 6980P per Intel, ~3.9 MB/core (Wikipedia lists 3 MB/core) | Mesh LLC |
 
 **AMD vs Intel nuance that changes shard sizing**: on AMD, the private-L3
 boundary is the CCX — keep a shard's working set inside its CCX's 32 MiB.
@@ -77,21 +76,21 @@ detect it from the same `lscpu`/sysfs cache ids and steer with `numactl`.
   - `/sys/devices/system/cpu/cpuX/topology/thread_siblings_list` for SMT
     siblings.
   - `numactl --hardware` for the NUMA node map.
-  - `sched_getcpu()` (via vDSO, cheap) for NUMA-local decisions in
-    first-touch paths.
+  - `sched_getcpu()` (`getcpu` goes through the vDSO on some architectures) for
+    NUMA-local decisions in first-touch paths.
 
-## Topology/affinity crates (status 2026-09)
+## Topology/affinity crates (status 2026-11)
 
 | Crate | Verdict | Why |
 |---|---|---|
 | `core_affinity` 0.8.3 | OK for plain pinning on Linux/Windows; **topology-blind** | Its macOS `get_core_ids()` returns `0..n` indices with no cluster/P-E awareness — a `CoreId` carries no topology meaning. For cluster-aware ids use hwloc (via `hwlocality`) or read sysfs yourself |
-| `hwloc2` 2.2.0 (2020-05-22) | **Avoid** | Stale since 2020 and CPU-binding only — no memory-binding functions at all |
-| `hwlocality` 1.0.0-alpha.12 (2026-04-05) | The maintained hwloc binding | Full CPU **and** memory binding (`bind_memory`, `allocate_bound_memory`, `bind_memory_area`, `MemoryBindingPolicy::{FirstTouch, Bind, …}`) — see `numa-pinning.md` |
-| `raw-cpuid` 11.6.0 | x86 only | CPUID leaf 4 cache parameters |
-| `gdt-cpus` 0.2606.1 (81K DL) | Apple Silicon P/E-aware | Reads `hw.perflevel{N}.physicalcpu`, hybrid P/E aware, affinity-with-graceful-skip (doesn't hard-fail where pinning is refused) |
-| `qos-threads` 0.1.3 (2026-08) | Apple Silicon QoS | RAII `with_qos` wrapper |
-| `eco-mode` 0.0.1 | Apple Silicon QoS options list | Named in the research report beside gdt-cpus/qos-threads with no further detail recorded — inspect before adopting |
-| `darwin-kperf` (91K DL) | macOS PMU counters | The Rust route to kperf counters (see SKILL.md § Measuring) |
+| `hwloc2` 2.2.0 (2020-05-22) | **Avoid** | Stale since 2020 and CPU-binding only — no public memory-binding functions |
+| `hwlocality` 1.0.0-alpha.13 (2026-09-30) | The maintained hwloc binding | Full CPU **and** memory binding (`bind_memory`, `allocate_bound_memory`, `bind_memory_area`, `MemoryBindingPolicy::{FirstTouch, Bind, …}`) — see `numa-pinning.md` |
+| `raw-cpuid` 11.6.0 | x86 only | CPUID leaf 4 cache parameters (`get_cache_parameters`) |
+| `gdt-cpus` 0.2606.1 (98K DL) | Apple Silicon P/E-aware | Reads `hw.perflevelN.*`, hybrid P/E aware. Its pin call fails on Apple Silicon, so callers skip it gracefully, as its README example does |
+| `qos-threads` 0.1.3 (2026-08) | QoS on macOS, Linux, Android | RAII `with_qos` restores the prior class, even on panic |
+| `eco-mode` 0.0.1 (29 DL) | Low-priority mode | macOS thread path calls `setpriority` with `PRIO_DARWIN_BG`, not the QoS API; inspect before adopting |
+| `darwin-kperf` 0.1.1 (113K DL) | macOS PMU counters | Bindings to Apple's private kperf frameworks; self-described experimental, no ABI stability (see SKILL.md § Measuring) |
 
 ## Sizing rules that fall out
 

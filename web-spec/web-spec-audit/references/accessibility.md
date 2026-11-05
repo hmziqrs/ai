@@ -2,9 +2,9 @@
 
 Scope: WCAG 2.2 AA is the working bar — contrast, alt text, form labels and errors, keyboard operability, focus visibility and non-obscuring, skip links and landmarks, ARIA discipline, link and button names, status messages, accessible authentication, reduced motion, captions, tables, target size, dragging alternatives, and mobile inputs.
 
-Source: [The Website Specification](https://specification.website/spec/accessibility/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.3, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/accessibility/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/accessibility/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.3, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/accessibility/<slug>/.
 
-Checklist status (`meta/checklist.md`): **Required** — colour contrast, image alt text, form labels, keyboard navigation, visible focus indicators, skip links, semantic HTML and landmarks, descriptive link text, accessible form errors, document and parts language, reduced motion, captions and transcripts, accessible data tables, touch target size · **Avoid** — empty links and buttons, accessibility overlays · **Recommended** — focus not obscured, status messages, accessible authentication, redundant entry, consistent help, mobile-friendly form inputs.
+Checklist status (`meta/checklist.md`): **Required** — colour contrast, image alt text, form labels, keyboard navigation, visible focus indicators, skip links, semantic HTML and landmarks, descriptive link text, accessible form errors, document and parts language, reduced motion, captions and transcripts, accessible data tables, touch target size · **Avoid** — empty links and buttons, accessibility overlays · **Recommended** — focus not obscured, status messages, accessible authentication, redundant entry, consistent help, mobile-friendly form inputs, forced colours mode, the inert attribute, the first rule of ARIA, dragging movements, hidden until found, native interactive elements, CSS state and relational selectors.
 
 Severity legend:
 - high = breaks the platform contract or harms users
@@ -16,7 +16,7 @@ Severity legend:
 - **A1 — Body text contrast meets WCAG AA minimum** (high · `color-contrast`)
   Verify: Run axe DevTools or Lighthouse accessibility audit on every key template (home, product, pricing, checkout) and review `color-contrast` failures; spot-check reported pairs (especially text over gradients/images) with a contrast checker.
 - **A2 — Non-text UI elements meet 3:1 contrast** (medium · `color-contrast`)
-  Verify: axe DevTools `non-text-contrast` rule on interactive components; manually sample icon-only-button glyph vs button fill with a contrast checker (automation misses gradients).
+  Verify: axe-core has no rule for WCAG 1.4.11 (there is no `non-text-contrast`), so this is manual: sample icon-only-button glyph vs button fill and input borders vs background with a contrast checker.
 - **A3 — Enhanced (AAA) contrast targets** (low · `color-contrast`)
   Verify: Check muted/body text design tokens with a WCAG contrast checker against the shipped backgrounds; report as enhancement, not conformance floor.
 - **A4 — Text over images keeps contrast** (medium · `color-contrast`)
@@ -70,7 +70,7 @@ Severity legend:
 - **A28 — aria-hidden alone not used for background content** (medium · `inert-attribute`)
   Verify: Close each overlay and Tab through the page to confirm the background is interactive again (no stranded inert); inspect open-state DOM for inert on the background rather than aria-hidden-only.
 - **A29 — Exactly one main landmark per page** (high · `semantic-html`)
-  Verify: `curl -s <page> | grep -c '<main'` — must equal 1; axe region/landmark rules flag pages with no main.
+  Verify: `curl -s <page> | grep -oE '<main[ >]' | wc -l` — must equal 1; axe region/landmark rules flag pages with no main.
 - **A30 — Duplicate landmarks named** (medium · `semantic-html`)
   Verify: `curl -s <page> | grep -o '<nav[^>]*>'` — every nav beyond the first must carry a name; the devtools accessibility-tree landmark list should show distinct names.
 - **A31 — Heading outline without skipped levels** (medium · `semantic-html`)
@@ -154,9 +154,9 @@ Severity legend:
 - **A70 — Track kind is captions, not subtitles** (low · `captions-and-transcripts`)
   Verify: Inspect `<track>` kind attributes and the VTT content for speaker labels and sound cues; validate the .vtt at a WebVTT validator.
 - **A71 — Data tables use th + scope + caption** (medium · `data-tables`)
-  Verify: `curl -s <page> | grep -A4 '<table'` — look for `<th` and `scope=`; axe flags missing th/scope and layout tables; screen-reader check announces row/column headers per cell.
+  Verify: `curl -s <page> | grep -A4 '<table'` — look for `<th` and `scope=`; axe checks header cells (`th-has-data-cells`, `td-headers-attr`, `scope-attr-valid`); screen-reader check announces row/column headers per cell.
 - **A72 — No layout tables** (low · `data-tables`)
-  Verify: Disable CSS — a layout table reads as nonsense top-to-bottom; axe layout-table heuristics.
+  Verify: Disable CSS — a layout table reads as nonsense top-to-bottom. axe-core has no layout-table rule, so this is manual.
 - **A73 — Scrollable table wrappers are focusable** (low · `data-tables`)
   Verify: At a narrow viewport, Tab to the wide-table region and arrow-scroll it; inspect the wrapper for `tabindex="0"` and `aria-label`/`role="region"`.
 - **A74 — Interactive targets ≥ 24×24 CSS px** (medium · `touch-target-size`)

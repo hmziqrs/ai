@@ -2,9 +2,9 @@
 
 Transport and document hardening: CSP, TLS 1.2/1.3 with modern hardening, HSTS, mixed content, reporting endpoints, security.txt, nosniff, frame protection, Fetch Metadata, cross-origin isolation, Referrer-/Permissions-Policy, SRI, digest fields, Trusted Types, cookie attributes, Clear-Site-Data, and DNS-side assurances (CAA, RPKI, DNSSEC, DANE).
 
-Source: [The Website Specification](https://specification.website/spec/security/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.4, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/security/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/security/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.4, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/security/<slug>/.
 
-Checklist status (`meta/checklist.md`): **Required** — HTTPS and TLS, HSTS, X-Content-Type-Options, clickjacking protection, cookie attributes · **Avoid** — X-XSS-Protection · **Recommended** — TLS configuration hardening, mixed content, Content Security Policy, security.txt, Referrer-Policy, Permissions-Policy, Subresource Integrity.
+Checklist status (`meta/checklist.md`): **Required** — HTTPS and TLS, HSTS, X-Content-Type-Options, clickjacking protection, cookie attributes · **Avoid** — X-XSS-Protection · **Recommended** — TLS configuration hardening, mixed content, Content Security Policy, security.txt, Referrer-Policy, Permissions-Policy, Subresource Integrity, Reporting API, Fetch Metadata, cross-origin isolation, Trusted Types, CAA records, RPKI.
 
 Severity legend:
 - high = breaks the platform contract or harms users
@@ -16,9 +16,9 @@ Severity legend:
 - **S2 — Use default-src 'self' as the fallback fetch directive.** (medium · `content-security-policy`)
   Verify: `curl -sI https://SITE/ | grep -i content-security-policy` — the policy contains `default-src 'self'` (or every fetch directive is explicitly enumerated); run the header through Google CSP Evaluator (csp-evaluator.withgoogle.com).
 - **S3 — Control script-src with a per-response nonce plus 'strict-dynamic'.** (high · `content-security-policy`)
-  Verify: `curl -sI https://SITE/` twice — `script-src` contains a `'nonce-…'` token and `'strict-dynamic'`, and the nonce value differs between the two responses.
+  Verify: `curl -sI https://SITE/` twice — `script-src` contains a `'nonce-…'` token and `'strict-dynamic'`, and the nonce value differs between the two responses. Static pages that cannot mint a nonce may use `'sha256-…'` hashes with `'strict-dynamic'` instead, the hash-based form in web.dev's strict CSP guide; that passes.
 - **S4 — Generate a fresh nonce per response and embed it in every inline script tag.** (medium · `content-security-policy`)
-  Verify: Fetch the same page twice with `curl -s https://SITE/`; extract the nonce from the CSP header and from inline `<script nonce=…>` tags — header and tags agree per response and change across responses.
+  Verify: On nonce-based policies, fetch the same page twice with `curl -s https://SITE/`; extract the nonce from the CSP header and from inline `<script nonce=…>` tags — header and tags agree per response and change across responses.
 - **S5 — Never ship 'unsafe-inline' or 'unsafe-eval' in script-src unless guarded by a nonce with 'strict-dynamic'.** (high · `content-security-policy`)
   Verify: `curl -sI https://SITE/ | grep -i content-security-policy`, parse `script-src` — flag `unsafe-inline`/`unsafe-eval` unless `'strict-dynamic'` and a nonce are present; Google CSP Evaluator flags the same.
 - **S6 — Do not use wildcard script-src such as * or https: alone.** (medium · `content-security-policy`)
@@ -30,7 +30,7 @@ Severity legend:
 - **S9 — Switch from Content-Security-Policy-Report-Only to enforcing; do not ship report-only forever.** (medium · `content-security-policy`)
   Verify: `curl -sI https://SITE/` — production pages carry `Content-Security-Policy` (enforcing), not only `Content-Security-Policy-Report-Only`.
 - **S10 — Serve every page over HTTPS using TLS 1.2/1.3 only; disable SSL, TLS 1.0 and 1.1.** (high · `https-tls`)
-  Verify: Qualys SSL Labs test (ssllabs.com/ssltest) protocols section shows only TLS 1.2/1.3 enabled; `openssl s_client -connect SITE:443 -tls1_1` fails the handshake.
+  Verify: Qualys SSL Labs test (ssllabs.com/ssltest) protocols section shows only TLS 1.2/1.3 enabled; `openssl s_client -connect SITE:443 -tls1_1 -cipher 'DEFAULT@SECLEVEL=0'` fails with a server alert. Without `-cipher`, OpenSSL 3 refuses locally with `no protocols available`, which says nothing about the server.
 - **S11 — Redirect every plain-HTTP request to HTTPS with a 301.** (high · `https-tls`)
   Verify: `curl -sI http://SITE/path` returns `301` with a `Location: https://…` header.
 - **S12 — Serve the HTTP-to-HTTPS redirect on every hostname owned, including apex, www, and legacy subdomains.** (medium · `https-tls`)
@@ -39,10 +39,10 @@ Severity legend:
   Verify: `curl -vI https://example.com` and `curl -vI https://www.example.com` both complete the TLS handshake with no certificate errors; SSL Labs shows a publicly trusted, unexpired cert.
 - **S14 — Serve the complete certificate chain, including the intermediate.** (high · `https-tls`)
   Verify: `openssl s_client -connect SITE:443 -showcerts` lists the leaf plus intermediate; SSL Labs reports no chain issues.
-- **S15 — Enable OCSP stapling.** (medium · `https-tls`)
-  Verify: `openssl s_client -connect SITE:443 -status` reports an OCSP response status of successful.
+- **S15 — Enable OCSP stapling where the certificate has an OCSP responder.** (medium · `https-tls`)
+  Verify: `echo | openssl s_client -connect SITE:443 2>/dev/null | openssl x509 -noout -ocsp_uri` — if empty, record not-applicable: Let's Encrypt dropped OCSP URLs from its certificates in May 2025 and turned its responders off in August 2025, so those certificates cannot be stapled. Otherwise `openssl s_client -connect SITE:443 -status` reports an OCSP response status of successful.
 - **S16 — Use ECDHE key exchange only, on TLS 1.2 as well as 1.3.** (medium · `https-tls`)
-  Verify: `openssl s_client -connect SITE:443 -tls1_2` shows a negotiated cipher beginning with ECDHE; SSL Labs cipher-suites section confirms no static/finit-field groups.
+  Verify: `openssl s_client -connect SITE:443 -tls1_2` shows a negotiated cipher beginning with ECDHE; SSL Labs cipher-suites section confirms no static/finite-field groups.
 - **S17 — Do not carry DHE or RSA key-exchange suites in the TLS 1.2 configuration.** (medium · `https-tls`)
   Verify: SSL Labs (or testssl.sh) lists all negotiated TLS 1.2 suites — none uses DHE or RSA key exchange.
 - **S18 — Offer hybrid post-quantum key agreement X25519MLKEM768 on TLS 1.3.** (low · `https-tls`)
@@ -56,7 +56,7 @@ Severity legend:
 - **S22 — Keep 0-RTT off, or accept only replay-safe idempotent requests in early data.** (medium · `tls-configuration`)
   Verify: Internet.nl reports 0-RTT status; where a CDN accepts early data for POSTs, confirm the origin checks `Early-Data` or answers `425 Too Early`.
 - **S23 — Enable Extended Main Secret for TLS 1.2.** (medium · `tls-configuration`)
-  Verify: `openssl s_client -connect SITE:443 -tls1_2` (recent OpenSSL) reports Extended Main Secret used; Internet.nl lists it.
+  Verify: `openssl s_client -connect SITE:443 -tls1_2` (OpenSSL; LibreSSL does not print it) reports `Extended master secret: yes`; Internet.nl lists it.
 - **S24 — On TLS 1.2, use server cipher order or offer only strong (AEAD over ECDHE) suites.** (low · `tls-configuration`)
   Verify: SSL Labs "cipher order" and suite list for TLS 1.2 — either server preference is on or every suite is AEAD+ECDHE.
 - **S25 — Use SHA-256 or stronger for the TLS 1.2 key-exchange signature; never SHA-1 or MD5.** (medium · `tls-configuration`)
@@ -82,11 +82,11 @@ Severity legend:
 - **S35 — Do not use the deprecated Report-To header or CSP report-uri.** (low · `reporting-endpoints`)
   Verify: `curl -sI https://SITE/` shows no `Report-To` header, and the CSP uses `report-to` (not `report-uri`).
 - **S36 — Publish /.well-known/security.txt over HTTPS returning 200 with Content-Type text/plain (the well-known path, not /security.txt).** (low · `security-txt`)
-  Verify: `curl -sI https://SITE/.well-known/security.txt` returns 200 with `Content-Type: text/plain`; validate the file at securitytxt.org.
+  Verify: `curl -sI https://SITE/.well-known/security.txt` returns 200 with `Content-Type: text/plain`; check the fields against RFC 9116 §2.5 (securitytxt.org generates files; no published-file validator was found there on 2026-11-05).
 - **S37 — Include the required Contact field with a monitored contact URI.** (low · `security-txt`)
   Verify: `curl -s https://SITE/.well-known/security.txt | grep '^Contact:'` shows a mailto/https/tel URI.
 - **S38 — Include a required, unexpired Expires field set roughly a year out.** (low · `security-txt`)
-  Verify: `curl -s https://SITE/.well-known/security.txt | grep '^Expires:'` — an ISO 8601 date in the future; securitytxt.org validator passes.
+  Verify: `curl -s https://SITE/.well-known/security.txt | grep '^Expires:'` — an RFC 3339 date-time in the future, RECOMMENDED to be less than a year out (RFC 9116 §2.5.5).
 - **S39 — Send X-Content-Type-Options: nosniff on every response.** (medium · `x-content-type-options`)
   Verify: `curl -sI https://SITE/ | grep -i x-content-type-options` prints `X-Content-Type-Options: nosniff` on HTML, assets, and API responses; securityheaders.com confirms.
 - **S40 — The header value must be exactly the single token nosniff.** (low · `x-content-type-options`)
@@ -136,7 +136,7 @@ Severity legend:
 - **S62 — Send Permissions-Policy on every HTML response, denying features the site does not use.** (medium · `permissions-policy`)
   Verify: `curl -sI https://SITE/ | grep -i permissions-policy` returns a header with empty allow-lists for unused features.
 - **S63 — Disable camera, microphone, geolocation, and payment when the site does not use them.** (medium · `permissions-policy`)
-  Verify: Parse the header for `camera=()`, `microphone=()`, `geolocation=()`, `payment=()` unless the feature is genuinely used; check effective policy at permissionspolicy.com.
+  Verify: Parse the header for `camera=()`, `microphone=()`, `geolocation=()`, `payment=()` unless the feature is genuinely used; check the effective policy in Chrome DevTools → Application → Frames → Permissions Policy (permissionspolicy.com only generates headers).
 - **S64 — Use the Permissions-Policy structured syntax, not the legacy Feature-Policy header.** (low · `permissions-policy`)
   Verify: `curl -sI https://SITE/ | grep -iE 'permissions-policy|feature-policy'` — Permissions-Policy with `()` lists present, no Feature-Policy header.
 - **S65 — Do not allow * to make an iframe work — scope allowances to the specific origin.** (low · `permissions-policy`)
@@ -198,7 +198,7 @@ Severity legend:
 - **S93 — Check the name servers and MX hosts' prefixes too, not just the web server.** (low · `rpki`)
   Verify: Resolve NS and MX targets, look up each address's prefix on RIPEstat — every one is RPKI-valid.
 - **S94 — If DNSSEC is deployed, the full chain must validate: signed zone plus DS record at the parent.** (low · `dnssec`)
-  Verify: `dig +dnssec example.com` returns RRSIG records with the `ad` flag; Verisign DNSSEC Debugger or DNSViz shows a green chain to the root.
+  Verify: `dig +dnssec example.com` returns RRSIG records (the `ad` flag also needs a validating resolver path, so its absence alone is not a failure); Verisign DNSSEC Debugger or DNSViz shows a green chain to the root.
 - **S95 — Use DNSSEC algorithm 13 (ECDSA P-256 with SHA-256) as the modern default.** (low · `dnssec`)
   Verify: `dig DNSKEY example.com +short` — the KSK (flag 257) uses algorithm 13.
 - **S96 — A signed zone must also publish the DS record — signing without DS provides no protection.** (low · `dnssec`)

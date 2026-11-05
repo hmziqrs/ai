@@ -1,6 +1,6 @@
 # Checklist — deep reference (verbatim site checklist)
 
-Verbatim content of The Website Specification's own checklist, fetched 2026-10-17 (content CC BY 4.0 / code MIT). Canonical source: https://specification.website/checklist.md. Assembled from the local evidence corpus (.zflow/evidence/specweb/meta/checklist.md). Live truth and deltas: the specification-website skill (MCP get_changes). Loaded on demand when the full checklist or a category's item list is needed.
+Verbatim content of The Website Specification's own checklist, by Joost de Valk and contributors, fetched 2026-10-17 (content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) / code MIT). Added here: this header and the `## checklist` / `Source:` markers. The live checklist has since gained one Optional item (178 topics as of 2026-11-05). Canonical source: https://specification.website/checklist.md. Assembled from the local evidence corpus (.zflow/evidence/specweb/meta/checklist.md). Live truth and deltas: the specification-website skill (MCP get_changes). Loaded on demand when the full checklist or a category's item list is needed.
 
 ## checklist
 Source: https://specification.website/checklist.md

@@ -97,6 +97,30 @@ versioning is [SemVer](https://semver.org/), released as git tags (`vX.Y.Z`).
   in AGENTS.md (injected into every agent via injectAgentsMd), install.md, llms.txt,
   z-project-init, and archive/README.md.
 
+### Fixed
+
+- **Audited the specialized skills against current sources and local runs (2026-11-05).**
+  Rust, i18n, parity-testing, web-spec, and product skills were re-verified on rustc 1.99.1,
+  current registry versions, and primary sources. Notable corrections: the raw PGO recipe
+  (`LLVM_PROFILE_FILE` placement, absolute `profile-use` path), the LLVM remark delivery
+  cause (thin-local LTO, not the emit path), `assert_unchecked` stable since 1.81,
+  `algebraic_*` FMA contraction, non-compiling PRFM and edition-2024 FFI snippets,
+  `flate2`'s `runtime_detection` requirement for zlib-rs detection, `ahash` AES being
+  compile-time only, Paraglide 3 and SvelteKit 3 wiring, invalid `sveltekit-paraglide`
+  frontmatter, and `site-recon` capture and safety rules.
+- **Aligned the Rust and web-spec specialist agents with the audited facts**, and removed
+  the `z-web-spec-auditor` route to the uninstalled `web-gui-tester` skill.
+- **Merged the newer installed Rust skill content into the repo and audited it
+  (2026-11-05).** Adds `rust-string-perf`, `rust-succinct-structures`, `rust-service-comms`,
+  and `rust-embedded-storage`, plus seven reference files in existing Rust skills, which
+  had existed only as uncommitted installed copies. Notable corrections: redb
+  `Durability::None` and fjall `manual_journal_persist` commits being lost on an app crash,
+  fsync failure handling, the nonexistent "heed 1.0", `ph` returning `Some` for non-members,
+  an invalid jemalloc `thp:madvise` recipe, string construction timings misread by 10×, the
+  roaring intersection crossover (far below the old ~6%), the claim that heap clones beat
+  `Arc` under ~128 B, and several misattributed production case studies. Removes research-process labels and
+  unreachable paths. Agent routes, install docs, and indexes now treat these as bundled.
+
 ## [1.0.0] - 2026-09-22
 
 ### Changed

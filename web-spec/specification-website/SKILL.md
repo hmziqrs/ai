@@ -3,19 +3,27 @@ name: specification-website
 description: Query and apply The Website Specification — a platform-agnostic specification of what a good website does, with each item tagged required, recommended, optional, or avoid. Use when the user asks what their site should have, whether something is required, how to audit a URL, what's missing for agent readiness, or anything else where you'd otherwise be guessing at web best practice. Backs answers with primary sources (WHATWG, W3C, IETF RFCs, IANA, WCAG). Available as Markdown over HTTP and as an MCP server with search, list, fetch, checklist, and audit tools.
 ---
 
-<!-- Adopted verbatim from the website's own published Agent Skill:
+<!-- Adopted from the website's own published Agent Skill:
      https://specification.website/.well-known/agent-skills/specification-website/SKILL.md
      (listed in /.well-known/agent-skills/index.json with sha256
-     7070db105de9efc80aecd3cf5ccf3c232da7116dd182f022ea20e38631127dcd; fetched 2026-10-17;
-     local mirror: .zflow/evidence/specweb/meta/site-skill.md in the ai repo).
+     46e263c6c9b1ab557c6616b13293786a2ba1fb88ad425a530e86daf96bd6acad; fetched 2026-11-05;
+     .zflow/evidence/specweb/meta/site-skill.md in the ai repo mirrors the earlier
+     2026-10-17 copy, sha256 7070db105de9efc80aecd3cf5ccf3c232da7116dd182f022ea20e38631127dcd).
      Upstream content CC BY 4.0, code MIT (github.com/jdevalk/specification.website).
      This is the querying/live-lookup half of the spec tooling; the offline audit
      checklists live in the sibling web-spec-audit skill. When the upstream index
-     shows a new sha, refresh this copy rather than forking it. -->
+     shows a new sha, refresh this copy rather than forking it, then re-check the
+     local corrections below.
+     Local corrections to the upstream text, each checked live on 2026-11-05:
+     - handshake responses carry Deprecation and Sunset headers (added);
+     - /llms.txt carries no digest fields (dropped from the digest list);
+     - HSTS moved from the recommended examples to required, matching /checklist.md;
+     - pages have two or more sources, not 2-4 (19 of the 177 snapshot pages have 5-8);
+     - no /considered/ entry currently uses the too-narrow reason. -->
 
 # specification.website
 
-The Website Specification is a single source of truth for what a good website does. Ten categories, 177 pages, every item tagged with a status. It ships in three machine-readable forms: per-page Markdown, llms.txt / llms-full.txt, and an MCP server.
+The Website Specification is a single source of truth for what a good website does. Ten categories, 178 pages, every item tagged with a status. It ships in three machine-readable forms: per-page Markdown, llms.txt / llms-full.txt, and an MCP server.
 
 ## When to use this skill
 
@@ -30,7 +38,7 @@ If you can speak MCP, use it. The server is stateless Streamable HTTP, no auth, 
 - Endpoint: `https://mcp.specification.website/mcp`
 - Server card: `https://specification.website/.well-known/mcp/server-card.json`
 - Protocol revision: 2026-07-28
-- Also answers the handshake-based revisions 2025-11-25, 2025-06-18 and 2025-03-26 via `initialize`, so older clients keep working unchanged
+- Also answers the handshake-based revisions 2025-11-25, 2025-06-18 and 2025-03-26 via `initialize`, so older clients keep working unchanged; those responses carry `Deprecation` and `Sunset: Wed, 28 Jul 2027` headers
 
 Tools:
 
@@ -60,7 +68,7 @@ Content-Digest: sha-256=:<base64>:
 Repr-Digest:    sha-256=:<base64>:
 ```
 
-Both cover the exact bytes you received. Send `Want-Content-Digest: sha-512=10` to get SHA-512 instead. HTML responses carry no digest. This applies to the per-page `.md` endpoints, `llms.txt`, and `checklist.md`.
+Both cover the exact bytes you received. Send `Want-Content-Digest: sha-512=10` to get SHA-512 instead. HTML responses carry no digest. This applies to the per-page `.md` endpoints and `checklist.md`; `llms.txt` carried no digest when checked on 2026-11-05, although the site's Digest Fields page lists it.
 
 Site-wide indexes:
 
@@ -91,8 +99,8 @@ Call `get_categories()` for the live list with counts.
 
 The `status` field on every page is the bar.
 
-- **required** — the platform contract breaks without it. Lead with these when recommending fixes. Examples: `<title>`, `<meta charset>`, HTTPS, image alt text, a real 404.
-- **recommended** — a modern site should do it. Examples: CSP, HSTS, structured data, Open Graph, llms.txt.
+- **required** — the platform contract breaks without it. Lead with these when recommending fixes. Examples: `<title>`, `<meta charset>`, HTTPS, HSTS, image alt text, a real 404.
+- **recommended** — a modern site should do it. Examples: CSP, structured data, Open Graph, llms.txt.
 - **optional** — depends on context.
 - **avoid** — outdated or harmful. If a site does one of these, flag it.
 
@@ -104,7 +112,7 @@ The bar for `required` is "the platform breaks", not "we strongly suggest". When
 
 **"What's required for agent readiness?"** `list_topics({ category: "agent-readiness", status: "required" })`, then `get_topic` for each.
 
-**"Why does the spec say X?"** Every page has 2–4 primary `sources` in its frontmatter. Quote those, not the spec page itself.
+**"Why does the spec say X?"** Every page has at least two primary `sources` in its frontmatter, usually 3–4. Quote those, not the spec page itself.
 
 **"Is there a category for Y?"** `get_categories()` first; if nothing fits, `search(query)` across the corpus.
 
@@ -155,7 +163,7 @@ Absence is not always an oversight. `https://specification.website/considered/`
 lists standards that were evaluated and deliberately left out, each with a reason
 — `too-early` (final, but nothing implements it), `out-of-scope` (a way of
 building a site, not something a site does), `too-narrow` (real, but applies to
-too few sites) — and with what would reverse the decision.
+too few sites; no entry uses it as of 2026-11-05) — and with what would reverse the decision.
 
 Check it before concluding the spec has a gap, and before recommending that a
 topic be added. If the topic is listed, the useful contribution is evidence that

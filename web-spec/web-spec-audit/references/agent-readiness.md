@@ -2,9 +2,11 @@
 
 Making the site legible to AI agents and LLMs: initial-HTML content, llms.txt and markdown source endpoints, per-agent crawler rules, Content Signals, TDMRep, stable URLs, structured data, feeds, Link headers, and the emerging discovery conventions (MCP, A2A, Agent Skills, DNS-AID, ARD, NLWeb, WebMCP, OKF, Schemamap).
 
-Source: [The Website Specification](https://specification.website/spec/agent-readiness/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.6, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/agent-readiness/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/agent-readiness/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.6, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/agent-readiness/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — stable URLs · **Recommended** — agent readiness overview, llms.txt, Markdown source endpoints, robots.txt for AI crawlers, structured data for agents, machine-readable formats, HTTP Link headers for discovery, Agent Skills discovery.
+
+Spec changes after the 2026-10-17 snapshot (from `get_changes`, checked 2026-11-05; not numbered checks): new Optional page `universal-commerce-protocol` (`/.well-known/ucp`, provisionally registered with IANA); `robots-for-ai-crawlers` adds the `__usage_ai-training` group, an Internet-Draft training preference that is not a crawler rule, and says Google-Extended does not govern AI Overviews; `content-signals` says the Google and Microsoft commitments cover that group, not `Content-Signal`.
 
 Severity legend:
 
@@ -17,7 +19,7 @@ Severity legend:
 - **AR-1 — Main content must be in the initial HTML** (high · `agent-readiness-overview`)
   Verify: Pick a distinctive phrase visible only in the rendered main content, then `curl -s <page-url> | grep -F '<phrase>'` — the phrase must appear in the raw HTML; if it only appears after JS runs (check in a headless browser), the site fails.
 - **AR-2 — robots.txt must name AI crawlers explicitly** (medium · `agent-readiness-overview`)
-  Verify: `curl -s https://example.com/robots.txt` and confirm named AI user-agents (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Google-Extended, Applebot-Extended, PerplexityBot, CCBot, Bytespider) appear with their own rules rather than only a `*` wildcard.
+  Verify: `curl -s https://example.com/robots.txt` and confirm named AI user-agents (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, Google-Extended, Applebot-Extended, PerplexityBot, CCBot, Bytespider) appear with their own rules rather than only a `*` wildcard.
 - **AR-3 — /llms.txt served at the root** (medium · `llms-txt`)
   Verify: `curl -sI https://example.com/llms.txt` returns 200 with `Content-Type: text/markdown` or `text/plain`, and `curl -s https://example.com/llms.txt` returns a markdown body.
 - **AR-4 — /llms.txt advertised with rel="describedby"** (medium · `llms-txt`)
@@ -43,7 +45,7 @@ Severity legend:
 - **AR-14 — .md suffix returns markdown source** (medium · `markdown-source-endpoints`)
   Verify: Run exactly `curl -sI https://example.com/docs/getting-started.md` on sample content pages and check status 200 plus the markdown content type.
 - **AR-15 — Accept: text/markdown negotiation works** (medium · `markdown-source-endpoints`)
-  Verify: Run the quoted curl and confirm the response body is markdown and the headers include `Content-Location` and `Vary: Accept`.
+  Verify: `curl -i -H 'Accept: text/markdown' https://example.com/docs/getting-started/` — the response body is markdown and the headers include `Content-Location` and `Vary: Accept`.
 - **AR-16 — HTML response carries Vary: Accept** (medium · `markdown-source-endpoints`)
   Verify: `curl -sI https://example.com/docs/getting-started/` shows `Vary` containing `Accept`.
 - **AR-17 — Markdown source advertised in <head>** (low · `markdown-source-endpoints`)
@@ -63,7 +65,7 @@ Severity legend:
 - **AR-24 — Each public subdomain has its own robots.txt** (medium · `robots-for-ai-crawlers`)
   Verify: For each public subdomain (blog., docs., shop.), `curl -sI https://<subdomain>.example.com/robots.txt` returns 200.
 - **AR-25 — OpenAI agents controlled individually** (low · `robots-for-ai-crawlers`)
-  Verify: Inspect robots.txt groups: where any OpenAI user-agent appears, all three (GPTBot, OAI-SearchBot, ChatGPT-User) have explicit rules matching the intended policy.
+  Verify: Inspect robots.txt groups: where any OpenAI user-agent appears, all three (GPTBot, OAI-SearchBot, ChatGPT-User) have explicit rules matching the intended policy. The live page applies the same split to ClaudeBot, Claude-SearchBot, and Claude-User.
 - **AR-26 — Content-Signal directive published** (low · `content-signals`)
   Verify: `curl -s https://example.com/robots.txt | grep -i 'content-signal'` returns a well-formed directive line.
 - **AR-27 — Directive spelled singular and placed in a group** (low · `content-signals`)
@@ -147,7 +149,7 @@ Severity legend:
 - **AR-66 — Link header on the homepage advertising resources** (medium · `link-headers`)
   Verify: `curl -sI https://example.com/ | grep -i '^link'` lists at least one advertised relation (agent-readiness validators check exactly this).
 - **AR-67 — Only IANA-registered relation types** (low · `link-headers`)
-  Verify: Extract every `rel=` value from the Link header and check each against the IANA Link Relations Registry (iana.org/assignments/link-relations/).
+  Verify: Extract every `rel=` value from the Link header and check each against the IANA Link Relations Registry (iana.org/assignments/link-relations/). As of 2026-11-05 it does not list `sitemap`, `mcp`, `agent-skills`, `ai-catalog`, `nlweb`, or `schemamap`; AR-72, AR-86, AR-92, and AR-94 ask for some of those, so report them under their own entries, not as AR-67 failures.
 - **AR-68 — Link header syntax: angle brackets, comma separation** (low · `link-headers`)
   Verify: Inspect the raw Link header: targets match `"<...>"` and multiple entries are separated by commas; an RFC 8288 parse-and-render tool reports no syntax errors.
 - **AR-69 — Link headers on non-HTML responses too** (low · `link-headers`)
@@ -167,7 +169,7 @@ Severity legend:
 - **AR-76 — No deprecated capabilities advertised** (low · `mcp-and-tool-discovery`)
   Verify: Inspect the server card / server/discover response: the deprecated capabilities are absent from the advertised capability set.
 - **AR-77 — agent-card.json served as JSON** (low · `a2a-agent-cards`)
-  Verify: Run the quoted curl and pipe the body through `jq .` — both succeed.
+  Verify: `curl -sI https://example.com/.well-known/agent-card.json` shows 200 with `Content-Type: application/json`, and `curl -s https://example.com/.well-known/agent-card.json | jq .` parses.
 - **AR-78 — Card points only at live endpoints** (medium · `a2a-agent-cards`)
   Verify: Never send live POST payloads to the audited site's endpoints. Verify the card's interface URLs are live read-only — `curl -sI <supportedInterfaces[0].url>` is reachable and not 404 — and mark the JSON-RPC liveness check not run unless the dispatch supplies a capture or explicitly authorizes the probe.
 - **AR-79 — Card capabilities are honest** (low · `a2a-agent-cards`)
@@ -175,7 +177,7 @@ Severity legend:
 - **AR-80 — Canonical card filename** (low · `a2a-agent-cards`)
   Verify: `curl -sI https://example.com/.well-known/agent-card.json` returns 200 directly (not a redirect from an `agent.json` path).
 - **AR-81 — Skills index published with v0.2.0 $schema** (low · `agent-skills-discovery`)
-  Verify: `curl -s https://example.com/.well-known/agent-skills/index.json | jq '.$schema, (.skills | length)'` — schema matches the v0.2.0 URI and skills is non-empty with all five fields per entry.
+  Verify: `curl -s https://example.com/.well-known/agent-skills/index.json | jq '."$schema", (.skills | length)'` — schema matches the v0.2.0 URI and skills is non-empty with all five fields per entry.
 - **AR-82 — Skills hosted as text/markdown** (low · `agent-skills-discovery`)
   Verify: For each index entry, `curl -sI <skill-url>` returns 200 with `Content-Type: text/markdown`.
 - **AR-83 — SKILL.md frontmatter constraints** (low · `agent-skills-discovery`)
@@ -193,7 +195,7 @@ Severity legend:
 - **AR-89 — Records on the canonical domain** (low · `dns-aid`)
   Verify: Run the dig queries against the site's registered apex domain (the one in the canonical URL), not `*.netlify.app`/`*.pages.dev`/`*.vercel.app`.
 - **AR-90 — ai-catalog.json valid with specVersion and entries** (low · `agentic-resource-discovery`)
-  Verify: Run the quoted command — jq parses the document and both fields are present.
+  Verify: `curl -s https://example.com/.well-known/ai-catalog.json | jq '.specVersion, (.entries | length)'` — jq parses the document and both fields are present.
 - **AR-91 — Catalog entry URLs resolve to the declared media type** (low · `agentic-resource-discovery`)
   Verify: `curl -sI <entry-url>` for each entry — returns 200 and the Content-Type matches the declared mediaType (mcp-server-card+json, a2a-agent-card+json, agentskill+zip, ai-catalog+json).
 - **AR-92 — Catalog advertised via Agentmap and Link rel** (low · `agentic-resource-discovery`)
@@ -203,7 +205,7 @@ Severity legend:
 - **AR-94 — NLWeb endpoint advertised** (low · `nlweb`)
   Verify: `curl -s https://example.com/ | grep 'rel="nlweb"'` and `curl -sI https://example.com/ | grep -i nlweb` both return the advertisement.
 - **AR-95 — /ask returns JSON with cited sources** (low · `nlweb`)
-  Verify: Run the quoted curl, confirm JSON (not HTML) with `answer` and `sources`, then spot-check that each source URL returns 200 and supports the answer.
+  Verify: `curl 'https://example.com/ask?query=what+do+you+do'` — confirm JSON (not HTML) with `answer` and `sources`, then spot-check that each source URL returns 200 and supports the answer.
 - **AR-96 — Tool bundle not downloaded without the API** (low · `webmcp`)
   Verify: Load the page in a browser without the API and watch the network panel — no request for the tool bundle is made at all (not a request whose script returns early).
 - **AR-97 — WebMCP tools honour site access controls** (medium · `webmcp`)
@@ -217,11 +219,11 @@ Severity legend:
 - **AR-101 — Bundle reachable from a discovery surface** (low · `okf-bundle`)
   Verify: Grep the ai-catalog entries, /llms.txt body, and homepage Link headers for the bundle URL — at least one contains it.
 - **AR-102 — Per-resource .jsonld endpoint with CORS** (low · `schemamap`)
-  Verify: Run the quoted curl on sample resource URLs and check status plus both headers.
+  Verify: `curl -sI https://example.com/articles/foo.jsonld` on sample resource URLs — 200 with `Content-Type: application/ld+json` and `Access-Control-Allow-Origin: *`.
 - **AR-103 — schemamap index parses and lists live URLs** (low · `schemamap`)
-  Verify: Run the quoted xmllint check, then `curl -s /schemamap.xml | grep -oE '<jsonld>[^<]+'` and fetch each listed URL — all return 200.
+  Verify: `curl -s https://example.com/schemamap.xml | xmllint --noout -` parses cleanly, then `curl -s https://example.com/schemamap.xml | grep -oE '<jsonld>[^<]+'` and fetch each listed URL — all return 200.
 - **AR-104 — .jsonld graph identical to the embedded JSON-LD** (low · `schemamap`)
-  Verify: `diff <(curl -s <page>.jsonld | jq -S .) <(curl -s <page> | extract-ldjson-script | jq -S .)` — no differences.
+  Verify: `diff <(curl -s <page>.jsonld | jq -S .) <(curl -s <page> | python3 -c 'import re,sys;print(re.search(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read(),re.S).group(1))' | jq -S .)` — no differences (first JSON-LD block only).
 - **AR-105 — Schemamap discovery links in <head>** (low · `schemamap`)
   Verify: `curl -s <page> | grep -E 'rel="schemamap"|rel="alternate" type="application/ld\+json"'` returns both link tags.
 - **AR-106 — Index lists only real schema.org types** (low · `schemamap`)

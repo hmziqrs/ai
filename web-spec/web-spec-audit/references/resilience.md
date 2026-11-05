@@ -2,9 +2,9 @@
 
 Behaviour under failure: error and maintenance pages with correct statuses, graceful degradation without JavaScript, offline support, PWA manifest, monitoring/status separation, deprecation signalling, Redirect-By, and IPv6.
 
-Source: [The Website Specification](https://specification.website/spec/resilience/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.9, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/resilience/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/resilience/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.9, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/resilience/<slug>/.
 
-Checklist status (`meta/checklist.md`): **Required** — custom error pages · **Recommended** — maintenance pages and 503, graceful degradation, web app manifest, monitoring and uptime, IPv6 reachability.
+Checklist status (`meta/checklist.md`): **Required** — custom error pages · **Recommended** — maintenance pages and 503, graceful degradation, web app manifest, monitoring and uptime, Redirect-By header, IPv6 reachability.
 
 Severity legend:
 - high = breaks the platform contract or harms users
@@ -40,13 +40,13 @@ Severity legend:
 - **R14 — Menus, accordions, dialogs operable natively** (low · `graceful-degradation`)
   Verify: With JavaScript disabled in a browser, open the primary menu/accordion — it must expand; in HTML, controls are native (`grep -c '<details\|<dialog'`) or the nav links are plain `<a href>` elements reachable without a script.
 - **R15 — Service worker serves a cached offline fallback page** (low · `offline-support`)
-  Verify: Find the worker URL in the page source, then `curl -s https://example.com/sw.js` — it must contain a `navigate`-mode fetch handler and a precached offline URL; DevTools → Network → "Offline" + reload renders the fallback; Lighthouse's PWA audit reports the offline behaviour.
+  Verify: Find the worker URL in the page source, then `curl -s https://example.com/sw.js` — it must contain a `navigate`-mode fetch handler and a precached offline URL; DevTools → Network → "Offline" + reload renders the fallback. Lighthouse removed its PWA category in version 12, so it no longer reports this.
 - **R16 — Cache names are versioned and old caches cleaned** (low · `offline-support`)
   Verify: `curl -s https://example.com/sw.js | grep -iE "cache|activate"` — a versioned cache name (e.g. `v1`) and old-cache deletion logic on activate.
 - **R17 — The shipped worker has a kill switch** (low · `offline-support`)
   Verify: `curl -s https://example.com/sw.js | grep -i 'unregister\|sw=off'` — the worker (or the page that registers it) must implement an unregister path.
 - **R18 — Manifest linked from the HTML head** (medium · `pwa-manifest`)
-  Verify: `curl -s https://example.com/ | grep -i 'rel="manifest'"` — a manifest link must exist and its href must fetch successfully.
+  Verify: `curl -s https://example.com/ | grep -i 'rel="manifest"'` — a manifest link must exist and its href must fetch successfully.
 - **R19 — Manifest carries the installability fields** (low · `pwa-manifest`)
   Verify: `curl -s https://example.com/manifest.webmanifest | jq` — `name` or `short_name`, `start_url`, and `display` must be present and parse.
 - **R20 — Icons: 192px, 512px, and a maskable variant** (low · `pwa-manifest`)
@@ -66,7 +66,7 @@ Severity legend:
 - **R27 — Retired URLs return 410 or 404, not 200** (low · `deprecation-and-sunset`)
   Verify: `curl -sI <retired-url>` — status must be 410 or 404; a 200 on a retired resource fails this check.
 - **R28 — Deprecation value is a date, not a boolean** (low · `deprecation-and-sunset`)
-  Verify: `curl -sI <deprecated-url> | grep -i '^deprecation:'` — the value is `@<unix-seconds>` or an HTTP-date, not `true`.
+  Verify: `curl -sI <deprecated-url> | grep -i '^deprecation:'` — the value is `@<unix-seconds>` (an RFC 9745 structured-field date), not `true` or an HTTP-date.
 - **R29 — Redirects are signed with Redirect-By** (low · `redirect-by`)
   Verify: `curl -sI <url-known-to-redirect> | grep -i 'redirect-by'` — the header must appear next to `Location`; follow chains with `curl -sIL` and confirm each hop is signed.
 - **R30 — Redirect-By value leaks no infrastructure detail** (low · `redirect-by`)

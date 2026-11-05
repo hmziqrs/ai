@@ -166,12 +166,12 @@ capability/permission boundaries, and static frontend skills.
 The Rust specialists (`z-rust-engineer`, `z-rust-perf-engineer`,
 `z-rust-memory-engineer`, `z-rust-simd-engineer`, `z-rust-async-engineer`,
 `z-unsafe-ffi-auditor`, `z-axum-engineer`) route across this repository's
-five `languages/rust/*` packs (`rust-superopt`, `rust-simd-crates`,
-`rust-simd-kernels`, `rust-parallel-cache`, `rust-fast-architecture`) and
-the session-installed Rust skills (`rust-string-perf`,
-`rust-succinct-structures`, `rust-service-comms`,
-`rust-embedded-storage`, `rust-best-practices`, `rust-async-patterns`,
-`rust-testing`, `axum-web-framework`, `axum-code-review`).
+nine `languages/rust/*` packs (`rust-superopt`, `rust-simd-crates`,
+`rust-simd-kernels`, `rust-parallel-cache`, `rust-fast-architecture`,
+`rust-string-perf`, `rust-succinct-structures`, `rust-service-comms`,
+`rust-embedded-storage`) and the session-installed Rust skills
+(`rust-best-practices`, `rust-async-patterns`, `rust-testing`,
+`axum-web-framework`, `axum-code-review`).
 
 `z-cloudflare-engineer` references [Cloudflare-maintained
 skills](https://github.com/cloudflare/skills) directly, using installed

@@ -2,9 +2,11 @@
 
 Field-measured speed (Core Web Vitals at the 75th percentile) and the payload disciplines behind it: images, lazy loading, resource hints, cache-control, validators, Vary/No-Vary-Search, compression, fonts, critical CSS, script loading, HTTP/2+, BFCache, speculation rules, and CSS rendering performance.
 
-Source: [The Website Specification](https://specification.website/spec/performance/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.7, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/performance/&lt;slug&gt;/.
+Source: [The Website Specification](https://specification.website/spec/performance/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.7, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/performance/<slug>/.
 
-Checklist status (`meta/checklist.md`): **Required** — Core Web Vitals, image optimisation, Cache-Control, compression · **Avoid** — HTTP/1.1 workarounds · **Recommended** — lazy loading, preload, prefetch, preconnect, conditional requests, web font loading, critical CSS, script loading, HTTP/2 and HTTP/3, back/forward cache.
+Checklist status (`meta/checklist.md`): **Required** — Core Web Vitals, image optimisation, Cache-Control, compression · **Avoid** — HTTP/1.1 workarounds · **Recommended** — lazy loading, preload, prefetch, preconnect, conditional requests, web font loading, critical CSS, script loading, HTTP/2 and HTTP/3, back/forward cache, Vary, No-Vary-Search, Speculation Rules, resource hints overview, scrollbar gutter, dynamic viewport units.
+
+Spec changes after the 2026-10-17 snapshot (from `get_changes`, checked 2026-11-05; not numbered checks): `image-optimization` adds JPEG XL as an extra `<picture>` source beside AVIF, not a replacement (Chrome 155, Firefox 158, and Safari ship it; Edge does not); `scroll-driven-animations` reached Baseline on 2026-10-27 with Firefox 159, and older browsers ignore `animation-timeline`, so gate anything that would look wrong behind `@supports (animation-timeline: scroll())`.
 
 Severity legend:
 - high = breaks the platform contract or harms users
@@ -20,7 +22,7 @@ Severity legend:
   Verify: In Chrome DevTools → Performance, record clicking primary interactive elements (nav, search, filters — never a final form submit) and check for long tasks >50ms on the main thread and the INP insight; PageSpeed Insights field INP on interaction-heavy pages (forms, search results), not only the homepage.
 
 - **P-3 — Modern image formats** (high · `image-optimization`)
-  Verify: curl -s -H 'Accept: image/avif,image/webp' -o /dev/null -w '%{content_type}\n' on the hero/major image URLs (expect image/avif or image/webp), or run Lighthouse and confirm the "Serve images in next-gen formats" audit passes.
+  Verify: curl -s -H 'Accept: image/avif,image/webp' -o /dev/null -w '%{content_type}\n' on the hero/major image URLs (expect image/avif or image/webp), or check Lighthouse's "Improve image delivery" insight, which replaced the "Serve images in next-gen formats" audit in Lighthouse 13.
 
 - **P-4 — Responsive image sizes** (medium · `image-optimization`)
   Verify: curl -s <page-url> | grep -o '<img[^>]*>' — main content images carry srcset="…" and sizes="…" attributes.
@@ -35,10 +37,10 @@ Severity legend:
   Verify: For each significant image: curl -sI <image-url> | grep -i content-length — values above ~200000 bytes fail the budget.
 
 - **P-8 — Lazy-load off-screen media** (medium · `lazy-loading`)
-  Verify: curl -s <page-url> | grep -o '<img[^>]*>' — images after the first screenful carry loading="lazy"; Lighthouse "Offscreen images" audit supports.
+  Verify: curl -s <page-url> | grep -o '<img[^>]*>' — images after the first screenful carry loading="lazy". Lighthouse 13 removed its offscreen-images audit, so there is no Lighthouse counterpart.
 
 - **P-9 — LCP image loads eagerly** (high · `lazy-loading`)
-  Verify: Identify the hero/LCP image in view source (curl -s <page-url>) and confirm it lacks loading="lazy"; the Lighthouse audit "Largest Contentful Paint image was lazily loaded" must not fire.
+  Verify: Identify the hero/LCP image in view source (curl -s <page-url>) and confirm it lacks loading="lazy"; Lighthouse's "LCP request discovery" insight, which replaced the "Largest Contentful Paint image was lazily loaded" audit, must not flag it.
 
 - **P-10 — decoding="async" on images** (low · `lazy-loading`)
   Verify: curl -s <page-url> | grep -o '<img[^>]*>' | grep -c 'decoding="async"' — present on the page's images.
@@ -56,7 +58,7 @@ Severity legend:
   Verify: curl -s <page-url> | grep -o '<link[^>]*rel="preload"[^>]*woff2[^>]*>' — the font preload includes as="font", type="font/woff2" and crossorigin; DevTools Network must not show the font fetched twice.
 
 - **P-15 — Preconnect to third-party origins** (medium · `preload-prefetch-preconnect`)
-  Verify: curl -s <page-url> | grep -o '<link[^>]*rel="preconnect"[^>]*>' and cross-check each hinted origin against resources the page actually loads (DevTools Network); Lighthouse "Preconnect to required origins" audit.
+  Verify: curl -s <page-url> | grep -o '<link[^>]*rel="preconnect"[^>]*>' and cross-check each hinted origin against resources the page actually loads (DevTools Network); Lighthouse's "Network dependency tree" insight lists preconnect candidates, replacing the "Preconnect to required origins" audit.
 
 - **P-16 — Pair dns-prefetch with preconnect** (low · `preload-prefetch-preconnect`)
   Verify: curl -s <page-url> | grep -c 'rel="dns-prefetch"' — dns-prefetch hints appear alongside preconnect for key third-party origins.
@@ -122,7 +124,7 @@ Severity legend:
   Verify: Read the No-Vary-Search value from curl -sI <page-url> — parameters such as page, sort, or q must not appear inside params=(…).
 
 - **P-37 — Brotli preferred, gzip fallback** (high · `compression`)
-  Verify: curl -sI -H 'Accept-Encoding: br, gzip' <text-url> | grep -i content-encoding — br (or gzip) is returned; identity/absent fails. Lighthouse "Enable text compression" audit.
+  Verify: curl -sI -H 'Accept-Encoding: br, gzip' <text-url> | grep -i content-encoding — br (or gzip) is returned; identity/absent fails. Lighthouse's "Document request latency" insight, which replaced the "Enable text compression" audit, covers only the main document.
 
 - **P-38 — Compress all text types** (medium · `compression`)
   Verify: For each text type (document, CSS file, JS file, JSON endpoint, SVG): curl -sI -H 'Accept-Encoding: br, gzip' <url> | grep -i content-encoding returns an encoding.
@@ -143,7 +145,7 @@ Severity legend:
   Verify: DevTools → Network filtered to Font (or inspect CSS @font-face src): all font requests are .woff2 / Content-Type font/woff2; no .woff, .ttf, or .otf.
 
 - **P-44 — font-display set on every face** (medium · `font-loading`)
-  Verify: curl -s <css-url> | grep -A8 '@font-face' | grep font-display — every face declares swap or optional; Lighthouse "Ensure text remains visible during webfont load" passes.
+  Verify: curl -s <css-url> | grep -A8 '@font-face' | grep font-display — every face declares swap or optional; Lighthouse's "Font display" insight, which replaced "Ensure text remains visible during webfont load", does not flag it.
 
 - **P-45 — Subset fonts** (low · `font-loading`)
   Verify: DevTools → Network font transfer sizes — a Latin text face ships tens of KB in WOFF2, not a 100KB+ multi-script file.
@@ -197,10 +199,10 @@ Severity legend:
   Verify: View source / delivered JS: analytics init is guarded by a document.prerendering check with a prerenderingchange listener, not executed on script load.
 
 - **P-62 — Prerender targets must not be no-store** (low · `speculation-rules`)
-  Verify: curl -sI <prerender-target-url> | grep -i cache-control — no no-store on pages matched by prerender rules.
+  Verify: curl -sI <prerender-target-url> | grep -i cache-control — no no-store on pages matched by prerender rules. MDN's Speculation Rules API page says speculation-rules prerender is not blocked by Cache-Control settings, which conflicts with the spec page, so report a hit as judged.
 
 - **P-63 — At most ~5 resource hints in head** (medium · `resource-hints`)
-  Verify: curl -s <page-url> | grep -coE 'rel="(preload|prefetch|preconnect|modulepreload|dns-prefetch)"' — count is ~5 or fewer.
+  Verify: curl -s <page-url> | grep -oE 'rel="(preload|prefetch|preconnect|modulepreload|dns-prefetch)"' | wc -l — count is ~5 or fewer.
 
 - **P-64 — No redundant preloads** (low · `resource-hints`)
   Verify: Load the page in Chrome and watch the console for "<link rel=preload> was preloaded using link preload but not used within a few seconds"; compare preload hrefs against stylesheets already early in head.
@@ -215,10 +217,10 @@ Severity legend:
   Verify: DevTools → Animations panel records the view transition timing — duration falls in the 150–250ms range.
 
 - **P-68 — No unload listeners (BFCache)** (medium · `bfcache`)
-  Verify: curl -s <page-url> | grep -cE "addEventListener\(['"]unload" — expect 0; Lighthouse "Page prevented back/forward cache restoration" audit passes, and DevTools → Application → Back/forward cache test lists no unload-related disqualifier.
+  Verify: curl -s <page-url> | grep -cE "addEventListener\(['\"]unload" — expect 0; Lighthouse "Page prevented back/forward cache restoration" audit passes, and DevTools → Application → Back/forward cache test lists no unload-related disqualifier.
 
 - **P-69 — No Cache-Control: no-store on HTML (BFCache)** (medium · `bfcache`)
-  Verify: curl -sI <page-url> | grep -i cache-control — HTML is not no-store; manual back-navigation smoke test shows no network request for the page.
+  Verify: curl -sI <page-url> | grep -i cache-control — HTML is not no-store; manual back-navigation smoke test shows no network request for the page. Chrome has been rolling out bfcache for no-store pages (3-minute timeout, evicted on cookie change), so the header, not a Chrome back-navigation, is the evidence.
 
 - **P-70 — Handle BFCache restore** (low · `bfcache`)
   Verify: View source / delivered JS: a pageshow listener checks event.persisted and re-fires analytics or refreshes state on restore.

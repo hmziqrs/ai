@@ -1,6 +1,6 @@
 # Agent Readiness — deep reference (verbatim spec pages)
 
-Verbatim content of The Website Specification pages for this category, fetched 2026-10-17 (content CC BY 4.0 / code MIT). Canonical base: https://specification.website/spec/agent-readiness/. Assembled from the local evidence corpus (.zflow/evidence/specweb/agent-readiness/). Live truth and deltas: the specification-website skill (MCP get_changes). Loaded on demand when a checklist check fails or the full rule text, examples, or cited standards are needed.
+Verbatim content of The Website Specification pages for this category, by Joost de Valk and contributors, fetched 2026-10-17 (content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) / code MIT). Added here: this header, the `## <slug>` / `Source:` markers, and `---` page separators. Changed upstream since this snapshot (checked 2026-11-05): `content-signals`, `robots-for-ai-crawlers`; the new page `universal-commerce-protocol` is not included. Canonical base: https://specification.website/spec/agent-readiness/. Assembled from the local evidence corpus (.zflow/evidence/specweb/agent-readiness/). Live truth and deltas: the specification-website skill (MCP get_changes). Loaded on demand when a checklist check fails or the full rule text, examples, or cited standards are needed.
 
 ## a2a-agent-cards
 Source: https://specification.website/spec/agent-readiness/a2a-agent-cards/

@@ -2,9 +2,9 @@
 
 The crawlability and indexability contract: robots.txt, XML sitemaps and their extensions, URL structure, redirects, server-side rendering, soft-404 discipline, indexing policy, headings, internal linking, JSON-LD, breadcrumbs, IndexNow.
 
-Source: [The Website Specification](https://specification.website/spec/seo/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.2, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/seo/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/seo/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.2, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/seo/<slug>/.
 
-Checklist status (`meta/checklist.md`): **Required** — redirects, meta robots / X-Robots-Tag, heading hierarchy · **Avoid** — soft 404s · **Recommended** — robots.txt, XML sitemaps, URL structure, server-side rendering, internal linking, structured data (JSON-LD), breadcrumbs.
+Checklist status (`meta/checklist.md`): **Required** — redirects, meta robots / X-Robots-Tag, heading hierarchy · **Avoid** — soft 404s · **Recommended** — robots.txt, XML sitemaps, sitemap index files, URL structure, server-side rendering, internal linking, structured data (JSON-LD), breadcrumbs.
 
 Severity legend:
 
@@ -29,13 +29,13 @@ Severity legend:
 - **SEO-08 — absolute, same-host URLs in sitemap** (medium · `xml-sitemaps`)
   Verify: `curl -s https://site/sitemap.xml | grep -o '<loc>[^<]*</loc>'` — every value starts with `https://site` (scheme+host matching the serving host).
 - **SEO-09 — sitemap size and URL limits** (medium · `xml-sitemaps`)
-  Verify: `curl -s https://site/sitemap.xml | grep -c '<url>'` ≤ 50000 and uncompressed size ≤ 50 MB (`curl -s ... | wc -c`, gunzipping first if served as `.xml.gz`).
+  Verify: `curl -s https://site/sitemap.xml | grep -o '<url>' | wc -l` ≤ 50000 and uncompressed size ≤ 50 MB (`curl -s ... | wc -c`, gunzipping first if served as `.xml.gz`).
 - **SEO-10 — sitemap lists only live canonical URLs** (high · `xml-sitemaps`)
   Verify: Loop `curl -s -o /dev/null -w '%{http_code} %{url}\n'` over the sitemap's `<loc>` URLs — all must be 200; spot-check each page's `<link rel="canonical">` equals its sitemap URL.
 - **SEO-11 — honest lastmod in ISO 8601** (low · `xml-sitemaps`)
   Verify: Extract `<lastmod>` values and validate against W3C date syntax (`\d{4}-\d{2}-\d{2}` prefix or full datetime); flag entries whose lastmod equals the fetch/deploy date across the whole file.
 - **SEO-12 — correct content type for gzip sitemap** (low · `xml-sitemaps`)
-  Verify: `curl -sI https://site/sitemap.xml.gz` — expect `Content-Type: application/x-gzip`; the plain `.xml` variant must return `application/xml`.
+  Verify: `curl -sI https://site/sitemap.xml.gz` — expect `Content-Type: application/x-gzip` or `application/gzip` (the registered type; RFC 6713 lists `x-gzip` as a deprecated alias); the plain `.xml` variant must return `application/xml`.
 - **SEO-13 — no XSL stylesheet on sitemaps** (low · `xml-sitemaps`)
   Verify: `curl -s https://site/sitemap.xml | head -5 | grep -i 'xml-stylesheet'` — expect no match.
 - **SEO-14 — index structure and resolvable children** (medium · `sitemap-index`)
@@ -45,7 +45,7 @@ Severity legend:
 - **SEO-16 — index lastmod reflects newest child entry** (low · `sitemap-index`)
   Verify: Fetch a child sitemap, compute `max(<lastmod>)`, and compare it to the index entry's `<lastmod>` — they must match.
 - **SEO-17 — index child-count and size caps** (low · `sitemap-index`)
-  Verify: `curl -s https://site/sitemap-index.xml | grep -c '<sitemap>'` ≤ 50000 and `curl -s ... | wc -c` ≤ 52428800.
+  Verify: `curl -s https://site/sitemap-index.xml | grep -o '<sitemap>' | wc -l` ≤ 50000 and `curl -s ... | wc -c` ≤ 52428800.
 - **SEO-18 — namespace declarations present** (low · `image-sitemaps`)
   Verify: `curl -s https://site/sitemap.xml | head -5 | grep -o 'xmlns:image="[^"]*"'` — namespace present whenever `<image:image>` elements are used (same for `xmlns:video`).
 - **SEO-19 — image URLs reachable with image content type** (low · `image-sitemaps`)
@@ -55,7 +55,7 @@ Severity legend:
 - **SEO-21 — video entry required fields** (low · `image-sitemaps`)
   Verify: `xmllint --shell` or a grep over each `<video:video>` block confirming all required children are present; validate against Google's video sitemap XSD.
 - **SEO-22 — video title and description length caps** (low · `image-sitemaps`)
-  Verify: Extract `video:title` and `video:description` text lengths from the sitemap — title < 100 chars, description < 2048 chars.
+  Verify: Extract `video:title` and `video:description` text lengths from the sitemap — title ≤ 100 chars, description ≤ 2048 chars (Google's stated maximums).
 - **SEO-23 — listed images actually used on the page** (low · `image-sitemaps`)
   Verify: `curl -s <page loc>` and confirm each `<image:loc>` URL appears among the page's `img` `src`/`srcset` values.
 - **SEO-24 — lowercase paths enforced by 301** (medium · `url-structure`)
@@ -63,13 +63,13 @@ Severity legend:
 - **SEO-25 — hyphens, not underscores, in slugs** (low · `url-structure`)
   Verify: `curl -s https://site/sitemap.xml | grep -o '<loc>[^<]*</loc>' | grep -E '[a-z]_[a-z]'` — expect no underscore-separated paths.
 - **SEO-26 — shallow URL nesting** (low · `url-structure`)
-  Verify: Count path segments per sitemap URL (`awk -F/ '{print NF-4}'` on the loc values) — flag pages deeper than 3 segments.
+  Verify: Count path segments per sitemap URL (`sed -E 's#</?loc>##g; s#^https?://[^/]+/?##; s#/$##' | awk -F/ '{print NF}'` on the `<loc>` values) — flag pages deeper than 3 segments.
 - **SEO-27 — consistent trailing slash enforced by 301** (medium · `url-structure`)
   Verify: `curl -sI https://site/page/` and `curl -sI https://site/page` — exactly one form returns 200 and the other returns 301 to it.
 - **SEO-28 — canonical URLs strip query parameters** (medium · `url-structure`)
   Verify: `curl -s 'https://site/page?utm_source=x&sort=price' | grep -o '<link rel="canonical"[^>]*>'` — the href has no query string and no session/tracking parameter.
 - **SEO-29 — ASCII-only URLs** (low · `url-structure`)
-  Verify: `curl -s https://site/sitemap.xml | grep -P '[^\x00-\x7F]'` — expect no non-ASCII bytes in loc values.
+  Verify: `curl -s https://site/sitemap.xml | LC_ALL=C grep -n '[^[:print:][:space:]]'` — expect no non-ASCII bytes in loc values.
 - **SEO-30 — permanent moves use 301/308** (high · `redirects`)
   Verify: `curl -sI https://site/old-url` — known permanent moves return 301/308 with the new `Location`, not 302.
 - **SEO-31 — HTTP to HTTPS via 301** (high · `redirects`)

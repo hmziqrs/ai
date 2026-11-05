@@ -2,16 +2,14 @@
 
 GDPR-grade data practices observable from the outside: privacy-policy disclosures, prior opt-in cookie consent, Global Privacy Control, third-party script discipline, Storage Access API, privacy-respecting analytics, and data minimisation.
 
-Source: [The Website Specification](https://specification.website/spec/privacy/) — content CC BY 4.0, code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.8, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/privacy/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/privacy/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.8, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/privacy/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — privacy policy, cookie consent · **Recommended** — Global Privacy Control, third-party scripts, privacy-respecting analytics, data minimisation.
 
-Severity:
+Severity legend:
 - high = breaks the platform contract or harms users
 - medium = real defect degrading the site
 - low = polish (the full model lives in the web-spec-audit SKILL.md)
-
-(The full severity model lives in the web-spec-audit SKILL.md.)
 
 - **PRV-01 — Privacy policy names the controller with a postal address and privacy contact** (medium · `privacy-policy`)
   Verify: Fetch the privacy policy page (e.g. `curl -s https://example.com/privacy/`) and check the text for a legal/entity name, a postal address, and a privacy contact (email or form); a named DPO if applicable.
@@ -72,9 +70,9 @@ Severity:
 - **PRV-29 — GPC processed for every user who sends it, regardless of state/region** (medium · `global-privacy-control`)
   Verify: Send `curl -s -H "Sec-GPC: 1"` (and load in a GPC browser) from any region with no location signals (no geo cookies/params) and confirm tracker suppression applies identically.
 - **PRV-30 — Every third-party domain the pages contact is audited** (low · `third-party-scripts`)
-  Verify: Generate a Request Map (requestmap.com) or WebPageTest third-party report for the homepage and key templates; every contacted domain should be identifiable and justifiable (no mystery trackers).
+  Verify: Generate a Request Map (requestmap.webperf.tools) or WebPageTest third-party report for the homepage and key templates; every contacted domain should be identifiable and justifiable (no mystery trackers).
 - **PRV-31 — Fonts, JavaScript libraries, and icon sets are self-hosted** (low · `third-party-scripts`)
-  Verify: `curl -s https://example.com/ | grep -oE "(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|use\.fontawesome\.com)[^\"']*)*" | sort -u` — expect no hits (or only consent-gated ones) when assets are self-hosted.
+  Verify: `curl -s https://example.com/ | grep -oE "(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|use\.fontawesome\.com)[^\"']*" | sort -u` — expect no hits (or only consent-gated ones) when assets are self-hosted.
 - **PRV-32 — Non-essential third-party scripts deferred or consent-gated** (medium · `third-party-scripts`)
   Verify: Load a public page in a clean browser with no interaction: the network panel shows no chat widgets, A/B testers, session-replay, or marketing tags on first paint.
 - **PRV-33 — Content Security Policy with a script-src allowlist** (medium · `third-party-scripts`)

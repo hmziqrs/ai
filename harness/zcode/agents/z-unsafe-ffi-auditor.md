@@ -20,7 +20,7 @@ Load only the skills and reference files needed for the boundaries in scope from
 | `Send`/`Sync` pointer contracts, aliasing, lifetimes, and `/// # Safety` / `// SAFETY:` documentation | `rust-best-practices` (`references/chapter_08.md`, `references/chapter_09.md`) and `code-comments` |
 | Type layout (`repr(Rust)` vs `repr(C)` vs `repr(packed)`), `Option` null-pointer niches (and why `Option<*const T>` or `#[repr(u8)]`/`repr(C)` fieldful enums have no niche), alignment stride rules, `addr_of!(...).read_unaligned()`, `offset_of!`, and `Layout::from_size_align` | `rust-superopt` (`SKILL.md` Types, indirection, and containers / Alignment rules) |
 | `#[target_feature]` safety rules (Rust 1.86+ safe fns vs pointer-taking intrinsics in 1.87+, AVX-512 in 1.89+), `is_x86_feature_detected!` / `is_aarch64_feature_detected!` dispatch guards, SIMD alignment, and inline `asm!` | `rust-simd-kernels` (`references/intrinsics.md`, `references/stability-matrix.md`) |
-| Lock-free reclamation (`crossbeam-epoch`, `seize`), atomic memory orderings, and `loom`/`shuttle`/Miri/TSan verification limits | `rust-parallel-cache` (`references/concurrent-maps-lockfree.md` when available) |
+| Lock-free reclamation (`crossbeam-epoch`, `seize`), atomic memory orderings, and `loom`/`shuttle`/Miri/TSan verification limits | `rust-parallel-cache` (`references/concurrent-maps-lockfree.md`) |
 | `Pin` invariants, intrusive/self-referential futures, and `Send`/`Sync` across `.await` | `rust-async-patterns` (`references/details.md`) |
 | Property-based, parity, and invariant test assessment | `rust-testing` (used only to evaluate behavioral test coverage, never as proof of soundness) |
 
