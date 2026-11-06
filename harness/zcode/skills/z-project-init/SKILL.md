@@ -77,7 +77,7 @@ Inspect manifests and workspace members within the target boundary:
 `src-tauri/Cargo.toml`, `tauri.conf.json` / `tauri.conf.json5` /
 `Tauri.toml`, `package.json`, `wrangler.toml` / `wrangler.json` /
 `wrangler.jsonc`, `cloudflare.config.ts`, `svelte.config.*`,
-`astro.config.*`, and `pubspec.yaml`. Use relevant active source only when
+`astro.config.*`, `nsh.json`, and `pubspec.yaml`. Use relevant active source only when
 manifests are insufficient. Exclude generated/vendor directories and
 restricted material. A filename, generic `agents` package, or benchmark
 directory alone does not establish every related stack.
@@ -95,6 +95,7 @@ routing to resolve required dependencies and compatible versions.
 | Rust optimization requested or demonstrated hot paths | `z-rust-perf-engineer`; memory, SIMD, async, or unsafe specialists only for that work | Bundled: `rust-superopt`, then `rust-simd-crates`, `rust-simd-kernels`, `rust-parallel-cache`, `rust-fast-architecture`, `rust-string-perf`, `rust-succinct-structures`, `rust-service-comms`, `rust-embedded-storage` as relevant |
 | Ratatui | `z-rust-engineer`; async specialist when used | External: try `ratatui-tui-blacktop`, then `ratatui-tui-pedronauck` — the first version-compatible one wins, none compatible is reported; `tui-use` for runtime verification, plus `rust-best-practices`, `rust-testing` |
 | GPUI (gpui-kit) | `z-gpui-engineer`, `z-rust-engineer`; `z-native-device-verifier` for live verification | External: `gpui-kit`, `gpui-kit-design-guides`; async skills when used; `open-computer-use` for desktop verification. Bundled: `rust-i18n` when localizing with that crate. `gpui-kit` is the canonical, expected dependency shape — the kit's users never use raw GPUI (rule D8); a raw `gpui` dependency still selects this row and the same skills |
+| Native Shell (NSH) | `z-nsh-engineer`, `z-rust-engineer` for a Rust crate; `z-rust-async-engineer` for async; `z-unsafe-ffi-auditor` for unsafe/FFI; `z-native-device-verifier` for live verification; `z-qa-evaluator` when the task includes web QA; `z-security-auditor` when the task includes credentials or third-party code | Bundled: `nsh-component-library`, `nsh-lists-performance`, `nsh-motion-gestures`, `nsh-forms-navigation`, `nsh-testing`, `nsh-host-embedding`, `nsh-signed-delivery`; `rust-i18n` when localizing with that crate. External: `nsh`, `nsh-design-guides`, `rust-best-practices`, `rust-testing`; `rust-async-patterns` for async. Verification tooling only for selected targets: `agent-browser` (web), `open-computer-use` (desktop), `mobilecli` / `mobile-automation` (mobile) |
 | Tauri v2 | `z-tauri-integrator`, matching Rust/frontend specialists; `z-native-device-verifier` for native verification, `z-qa-evaluator` when the task includes browser QA | External: `tauri-v2`, `tauri`, `understanding-tauri-architecture`, `calling-rust-from-tauri-frontend`, `configuring-tauri-permissions`, `integrating-tauri-js-frontends`, plus matching Rust/frontend skills. Verification tooling only for selected targets: `agent-browser` (web), `open-computer-use` (desktop), `mobilecli` / `mobile-automation` (mobile) |
 | Axum | `z-axum-engineer`, `z-rust-engineer`, `z-rust-async-engineer` | External: `axum-web-framework`, `axum-code-review`, `rust-async-patterns`, `rust-best-practices`, `rust-testing`. Bundled: `rust-service-comms` |
 | Svelte / SvelteKit | `z-svelte-engineer`; `z-qa-evaluator` when the task includes web QA | External: `svelte-code-writer`, `svelte-core-bestpractices`; `shadcn-svelte`, `TanStack Form` when a TanStack Form package is used, `agent-browser` as applicable. Bundled: `sveltekit-paraglide` for Paraglide/SvelteKit localization |
@@ -147,7 +148,7 @@ routing to resolve required dependencies and compatible versions.
   `rust-optimization`, `ratatui`, `gpui`, `tauri`, `axum`, `svelte`,
   `astro`, `tanstack`, `cloudflare`, `elysiajs`, `flutter`,
   `security-review`, `product-workflow`, `web-spec`, `nextjs`,
-  `react-native`, `hono`. A stack with no matching row never enters
+  `react-native`, `hono`, `nsh`. A stack with no matching row never enters
   `detectedStacks`; it is named in the run report and, when at least one
   other row matched, in `coverageGaps` using the conventional
   lowercase-hyphen stack name of the uncovered manifest — `package.json`
