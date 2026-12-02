@@ -5,7 +5,7 @@ description: Query The Website Specification live via MCP or Markdown endpoints 
 
 # specification.website
 
-The Website Specification defines what a good consumer-facing website should do across ten categories, with every topic tagged by status and backed by primary standards (WHATWG, W3C, IETF RFCs, IANA, WCAG).
+The Website Specification is a **curated reference taxonomy**—not an exclusive or sole standards gate—that defines what a good consumer-facing website should do across ten categories, with every topic tagged by status and backed by primary standards (WHATWG, W3C, IETF RFCs, IANA, WCAG).
 
 ## When to use
 
@@ -34,10 +34,10 @@ Stateless Streamable HTTP, no auth, open CORS (protocol revision `2026-07-28`; a
 ## Direct HTTP Markdown (without MCP)
 
 - Per-topic Markdown: `https://specification.website/spec/<category>/<slug>.md` (or send `Accept: text/markdown` to the canonical page path for `200` with `Content-Location` and `Vary: Accept`).
-- Topic `.md` and `checklist.md` responses include RFC 9530 `Content-Digest` / `Repr-Digest` (`sha-256`; send `Want-Content-Digest: sha-512=10` for SHA-512).
+- Topic `.md` and `checklist.md` responses may include RFC 9530 `Content-Digest` / `Repr-Digest` (`sha-256`; send `Want-Content-Digest: sha-512=10` for SHA-512)—treat digests as optional verification aids and degrade gracefully if absent.
 - `https://specification.website/llms.txt` — compact index (`title — summary` lines).
 - `https://specification.website/llms-full.txt` — full corpus concatenated as Markdown.
-- `https://specification.website/.well-known/api-catalog` — RFC 9727 link set of machine-readable endpoints.
+- `https://specification.website/.well-known/api-catalog` — RFC 9727 link set of machine-readable endpoints (optional verification/discovery aid; degrade gracefully if absent).
 
 ## Category slugs
 
@@ -56,12 +56,12 @@ Call `get_categories()` for the live list with counts.
 
 ## Status contract
 
-- **required** — the platform contract breaks without it (e.g., `<title>`, `<meta charset>`, HTTPS, HSTS, alt text, real 404). Lead fixes with these.
+- **required** — the platform contract breaks without it (e.g., `<title>`, `<meta charset>`, HTTPS, HSTS once HTTPS is live and subdomain/TLS readiness is verified to avoid lock-out, alt text, real 404). Lead fixes with these.
 - **recommended** — a modern site should do it (e.g., CSP, structured data, Open Graph, llms.txt).
 - **optional** — context-dependent.
 - **avoid** — outdated or harmful; flag when present.
 
-Never silently upgrade `recommended` to `required`.
+Never silently upgrade `recommended` or contextual best practices (e.g., compression, AVIF/WebP, cache tuning) into hard launch blockers, and do not demote primary-standard `Avoid` findings (e.g., `X-UA-Compatible`) merely because `specification.website` lacks a topic page for them.
 
 ## Workflows
 

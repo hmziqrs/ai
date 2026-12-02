@@ -72,6 +72,7 @@ app.wait_for("text:Buy milk").unwrap();
 `EngineConfig` mirrors `open`: `MemoryStorage::new(entries)`, `StubNetwork`, `viewport`, `environment`, `Clock::manual(time)`. Running `nsh test` in a Rust project runs `cargo test` then `*.test.tsx`.
 
 - **Real targets (`--target`):** `macos`, `linux` (`xvfb-run -a` if headless), `windows`, `gpui`, `web` (Chrome/Edge or `--browser <PATH>`), `ios`, `android`. On macOS use `--display 1` for main display. `app.screenshot(path)` only works with `--target`. `width`, `height`, and `host.handlers` fail on mobile targets with `ERR_NSH_TEST_UNSUPPORTED`—split platform-only tests into separate files.
+- **Exclude device-only tests from headless discovery:** Default `nsh test` discovers `*.test.tsx` (after `cargo test` in Rust projects). Place device/target-only tests outside `*.test.tsx` (e.g., `*.device.tsx` or a separate directory) and invoke them explicitly by path with `nsh test path/to/look.device.tsx --target <t>`.
 - **CI:** Run `nsh check`, `nsh build App.tsx` (grep for `warn` if strict), and `nsh test --junit test-results.xml`. Break code on purpose to verify every new test can fail.
 
 ## What Headless Proves vs Misses

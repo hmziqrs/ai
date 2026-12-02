@@ -5,7 +5,7 @@ description: Build and review app-owned styled NSH components on nsh/base and ns
 
 # NSH component library
 
-`nsh/base` (`nsh_base` in Rust) provides behavior, focus, placement, dismissal, and accessibility with zero visual styling. Your app's `ui/` module owns every color, size, variant, and label. Screens import from `ui/`, never directly from `nsh/base` or `nsh_base`. Read `nsh-design-guides` before choosing how controls should look.
+`nsh/base` (`nsh_base` in Rust) provides behavior, focus, placement, dismissal, and accessibility with zero visual styling. **Design convention:** prefer wrapping base components in your app's `ui/` module (so screens import from `ui/` rather than `nsh/base` directly) and read `nsh-design-guides` before choosing how controls should look; `nsh/base` imposes no wrapper API requirement.
 
 ## Layers & Theme Setup
 
@@ -30,7 +30,7 @@ Point `nsh.json` at `"theme": "theme.json"` (shadcn `cssVars` format, overrides 
 - `theme` applies to both modes; `light` / `dark` override one mode (light-only values apply to both).
 - Custom tokens like `"up"` generate `bg-up`, `text-up/70`, `token("up")` (TSX), and `theme().color("up")` (Rust); `"radius-card": "14px"` gives `rounded-(--radius-card)` and `theme().number("radius-card")`.
 - `.nsh/types/nsh/tokens.d.ts` regenerates automatically; `token("missing")` is a type error.
-- Tokens follow appearance automatically—never add `dark:` next to a token class, and never copy a token into a signal.
+- **Appearance & tokens:** tokens already follow light/dark appearance, so `dark:` next to a token class is usually redundant (design convention); hard API requirement: never copy a token value into a signal, or it will not update on appearance change.
 - Use `"theme"` for tokens read by both classes and Rust; `"tailwind"` extends Tailwind scales for classes only and overrides same-named tokens.
 - Name tokens by role (`up`, `surface-raised`), not component. Default theme lacks `destructive-foreground`—add it when drawing text on `destructive`.
 

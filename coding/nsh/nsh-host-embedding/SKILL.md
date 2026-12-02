@@ -25,10 +25,10 @@ Build release assets with `nsh build App.tsx --release --out MyApp/nsh` (`bundle
 
 Configure settings before loading (post-load changes wait for the next load; locale, font scale, and `setThemeOverrides` apply immediately):
 1. Register native components (`register(component:)`).
-2. Set limits (`NshLimits` / `setLimits`), capability grants (`grantCapabilities` / `setGrantedCapabilities`), storage/cache dirs.
+2. Set limits (`NshLimits` / `setLimits` — note Swift `NshLimits(callBudget:)` is in **seconds**, whereas Android `setLimits(..., callMs, ...)` is in **milliseconds**, `1` s == `1000` ms), capability grants (`grantCapabilities` / `setGrantedCapabilities`), storage/cache dirs.
 3. Set launch `params`.
 4. Add host handlers (`handle(...)`).
-5. Load bundle or package (`loadBundle` / `loadAssetBundle` / `loadPackage`).
+5. Load bundle or package (`loadBundle` / `loadAssetBundle`; for `.nshpkg`, iOS verifies via `loadPackage(at:trust:)`, whereas Android verifies via `NshTrust.openPackage` off the UI thread before `runPackage`).
 
 ```swift
 // iOS (EmbedController.swift)

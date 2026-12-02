@@ -45,11 +45,11 @@ virtual_list(move || posts.with(Vec::len), move |at| {
 .estimated_item_size(px(64.0)).flex_1()
 ```
 
-Prove recycling with a test using `{ clock: {} }` that acts on row 2, scrolls 4000px past it (asserting state is absent on new rows), and scrolls back.
+Prove recycling with a test using `{ clock: {} }` that acts on row 2, scrolls several viewport heights past the initial pool to force cell recycling (asserting state is absent on new rows), and scrolls back.
 
 ## Data Updates & List Patterns
 
-- **Immutable updates in TSX:** `List` diffs arrays by item identity (`===`). Always set new arrays (`[...posts(), ...more]`) and new item objects (`{ ...post, title }`). `keyExtractor` only names viewability tokens.
+- **Immutable updates & keys in TSX:** `List` diffs arrays by item identity (`===`) and uses `keyExtractor` to drive row reconciliation (as well as viewability tokens). Always set new arrays (`[...posts(), ...more]`), new item objects (`{ ...post, title }`), and a stable `keyExtractor`.
 - **Sizing:** `List` is its own viewport—give it `flex-1` or explicit height, and set `estimatedItemSize` near typical row height (default 50).
 
 | Pattern | TSX | Rust |
@@ -83,11 +83,7 @@ echo 'await app.press("text:Post 2")' | nsh test App.tsx --trace
 - `ops`: queued JS operations; `mount items`: native view ops (should match what visibly changed); `list js` / `event js`: JS time; `nodes`: live node count (should stay flat while scrolling).
 - High `mount items` or `Create`/`Delete` on a small tap indicates `.map()`/`dynamic` instead of `Each`/`List`, ternary branch rebuilds instead of `<If>`/`when`, or per-frame signals instead of animated values/`scrollValue`.
 - On devices: `nsh run --target android --trace --release` or `--target macos --fps --release`. In Rust tests: `config.trace = true` + `app.observe(..)`.
-- **CI budget:** Gate on deterministic `mount items` counts (not wall-clock timings on shared runners):
-
-```bash
-n=$(echo 'await app.press("text:Post 2")' | nsh test App.tsx --trace 2>&1 | sed -n 's/^── press(text:Post 2): \([0-9]*\) items.*/\1/p'); test "$n" -le 3
-```
+- **CI budget:** Gate on deterministic `mount items` counts (not wall-clock timings on shared runners). Because `--trace` text formatting can vary across CLI versions, extract the action's `mount items` count resiliently (matching `mount items` / `items` on the action line) or assert counts directly via Rust `app.observe(..)`.
 
 ## Review Checklist
 

@@ -20,7 +20,7 @@ Use this skill only when no existing crate covers the operation (`rust-simd-crat
 ## Workflow spine
 1. **Baseline**: keep a scalar reference forever as the parity oracle; benchmark release builds only (`criterion`).
 2. **Inspect**: `cargo asm --lib <fn> --rust` for `vaddps`/`vmulps`/`vfmadd` (x86) or `fadd.4s`/`fmla` (aarch64). LLVM vectorizes at `opt-level` 2 and 3 only.
-3. **Diagnose**: `-C remark=loop-vectorize -C debuginfo=1` with `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1` (multi-CGU prints nothing). Read the asm, not just remarks (`f32` dots often vectorize muls while keeping adds scalar).
+3. **Diagnose**: `-C remark=loop-vectorize -C debuginfo=1` with `lto = false` (enabled LTO suppresses LLVM loop-vectorize remarks; with `lto = false`, remarks emit even across multiple CGUs). Read the asm, not just remarks (`f32` dots often vectorize muls while keeping adds scalar).
 4. **Climb the ladder** (below), re-benchmarking each rung.
 5. **Verify**: parity-test non-multiple lengths + edge floats (`0.0`, `-0.0`, `MIN/MAX`, `INFINITY`, `NaN`); verify vector instructions in the shipping artifact (grep `cargo asm` in CI).
 
@@ -28,7 +28,7 @@ Use this skill only when no existing crate covers the operation (`rust-simd-crat
 # Inspection commands
 cargo asm --lib kern_sum --rust --intel --mca
 RUSTFLAGS='-C remark=loop-vectorize -C debuginfo=1' \
-  CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 cargo build --release
+  CARGO_PROFILE_RELEASE_LTO=false cargo build --release
 ```
 
 ## The intervention ladder
@@ -63,7 +63,7 @@ pub fn dot<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
 
 ## When to stop CPU SIMD and move to GPU
 Gate on **arithmetic intensity** (`FLOPs / bytes`): below ~10 FLOPs/byte, kernels are memory-bound and GPU speedup caps at bandwidth ratio (~5× discrete, ~2× integrated).
-- **Break-evens**: ~800k–1.2M elements (~4 MB) discrete, 2–4M integrated (WebGPU dispatch 0.03–1.1 ms, PCIe ~0.2 ms/4 MB; CUDA launch ~10 µs). GEMM vs 8-thread CPU BLAS: `64×64` → CPU wins; `128×128` → ~1.2×; `2048²` → ~22×. Apple Silicon unified memory removes PCIe tax.
+- **Break-evens (depend on host-device transfer and kernel-launch overhead)**: roughly ~800k–1.2M elements (~4 MB) discrete or 2–4M integrated (e.g., WebGPU dispatch ~0.03–1.1 ms, PCIe ~0.2 ms/4 MB; CUDA launch ~10 µs). GEMM vs 8-thread CPU BLAS (workload-dependent): `64×64` → CPU wins; `128×128` → ~1.2×; `2048²` → ~22×. Unified memory (e.g., Apple Silicon) removes PCIe transfer tax.
 - **Route map**:
 
 | Target | Pick | Notes |
@@ -79,7 +79,8 @@ Gate on **arithmetic intensity** (`FLOPs / bytes`): below ~10 FLOPs/byte, kernel
 | `assert_unchecked` / `wasm32` `relaxed-simd` | **1.81 / 1.82** | Length proofs / opt-in wasm SIMD |
 | Safe `#[target_feature]` fns / safe compute intrinsics | **1.86 / 1.87** | Non-pointer `std::arch` intrinsics |
 | `slice::as_chunks` / AVX-512 (`F/VL/BW/DQ/CD`) | **1.88 / 1.89** | Clean tail split / full AVX-512 on stable |
-| `vaddq_f16` / `vdotq_s32` + `algebraic_add/mul` | **1.94 / 1.98** | NEON `fp16`+`dotprod` / stable FP reassociation + FMA |
+| `vaddq_f16` / `vdotq_s32` | **1.94** / **1.98** | NEON `fp16` (1.94) / NEON `dotprod` (1.98) |
+| `algebraic_add` / `algebraic_mul` | **1.98** | Stable FP reassociation + FMA |
 | `core::simd` / SVE / SME / AMX / AVX10 / RVV | **nightly** | `#86656`, `#145052`, `#150244`, `#126622`, `#138843`, `#150257` |
 
 - **x86_64 baseline** is `sse2` only (~15% non-gaming CPUs lack AVX2): use `is_x86_feature_detected!` runtime dispatch (cached once) or `x86-64-v3` if fleet permits.

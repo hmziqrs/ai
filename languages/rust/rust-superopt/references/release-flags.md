@@ -1,6 +1,6 @@
 # Release Flags per Platform
 
-Put project-wide flags in `.cargo/config.toml` under `[target.<triple-or-cfg>]`, never ad-hoc CLI flags (and never `[build]`, which `cargo-pgo` overrides).
+Put project-wide flags in `.cargo/config.toml` under `[target.<triple-or-cfg>]` rather than ad-hoc CLI flags or `[build]`: Cargo picks **one** `rustflags` source by precedence (`RUSTFLAGS` env > `target.<cfg>.rustflags` > `build.rustflags`), so `RUSTFLAGS` or tool-injected flags (e.g., `cargo-pgo`) override lower-precedence config.
 
 ## Release profile (all platforms)
 ```toml

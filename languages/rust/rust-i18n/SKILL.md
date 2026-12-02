@@ -64,7 +64,7 @@ t!("Hello, %{name}, serial: %{sn}", name = "Jason", sn = 123 : {:08}); // std::f
 
 ## Component Overrides (gpui-component / GPUI Kit)
 
-Requires `rust-i18n = "4.2"`+. Define overrides in `_version: 2` under the `gpui_component` namespace:
+Requires `rust-i18n` >= `4.2` (verify the GPUI / `gpui-component` compatibility floor against your installed crate versions). Define overrides in `_version: 2` under the `gpui_component` namespace:
 
 ```yaml
 # locales/ui.yml
@@ -93,7 +93,7 @@ gpui_kit::init(cx);
 
 ## Extraction Tooling (`cargo i18n`)
 
-`cargo install rust-i18n-cli` -> `cargo i18n` (experimental): scans Rust sources for untranslated `t!` literals, writes YAML `_version: 2` entries to `locales/TODO.yml`, and exits 1 when new text is found (usable as CI gate). `i18n!` compiles `TODO.yml`, so delete or translate it before shipping. Use `-t "key => val"` for dynamic keys. Note: CLI 4.2.4 has no `--locale` flag (exits 2).
+`cargo install rust-i18n-cli` -> `cargo i18n` (experimental): scans Rust sources for untranslated `t!` literals, writes YAML `_version: 2` entries to `locales/TODO.yml`, and exits 1 when new text is found in tested versions (usable as CI gate). `i18n!` compiles `TODO.yml`, so delete or translate it before shipping. Use `-t "key => val"` for dynamic keys. Note: CLI 4.2.4 has no `--locale` flag (exits 2); exit-code and flag behavior are version-dependent, so verify against your installed `cargo i18n` version.
 
 ## Pitfalls
 

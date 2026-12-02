@@ -35,7 +35,7 @@ Measure where the lock is and how long it is held before sharding or adding lock
 
 1. **Early lock release via downgrade**: enqueue durability work while holding the write lock, then downgrade write→read so subscription evaluation sees committed state alongside other readers (next writer still waits for read guard).
 2. **Write-behind group commit (never hold hot locks across I/O)**: inside the lock, `send_blocking` onto a **bounded** `async_channel` and return; a background actor drains with `recv_many`, writes on `spawn_blocking`, issues **one `flush_and_sync` per batch**, and publishes the durable offset via `watch`. Hold client acks until the durable offset passes them.
-3. **Partition cores by class**: reserve IRQ cores (e.g., 2), then partition DB (1/8), Tokio worker (4/8), and rayon (1/8) cores; pin only above a core threshold (≥10 cores) and never on macOS.
+3. **Partition cores by class (workload-dependent heuristic)**: e.g., reserve IRQ cores (2), then split DB (1/8), Tokio worker (4/8), and rayon (1/8) according to your CPU profile; pin only on large core counts (e.g., ≥10 cores—measure first) and never on macOS.
 4. **Keep async/fibers off the fast path**: run hot reducers synchronously; reserve async engines for suspending ops and pool 2 MiB fiber stacks in a `crossbeam::ArrayQueue`.
 5. **Precompute layouts, then `memcpy`**: precompute fixed-row offsets (`StaticLayout`) to turn serialization into `copy_from_slice` runs. For write-once caches, use `Box<[T]>`/`Box<str>`, pack `u16` offsets + bitflags, box only rare-huge enum variants, or pack immutable payloads into one length-prefixed `Box<[u8]>` via a reusable scratch buffer (Cloudflare: 953 → 420 B/entry).
 6. **Adaptive linger & refcount fanout**: start worker batching at ~25 µs linger doubling to ~200 µs under load; refcount-share one encoded broadcast buffer across subscribers instead of encoding per client.
@@ -65,8 +65,8 @@ Measure where the lock is and how long it is held before sharding or adding lock
 | **Tokio** (multi-threaded) | Default general services | No shard-affinity requirement |
 | **Tokio `LocalRuntime`** (1/thread) | Thread-per-core sharding without exotic runtimes | Stable since Tokio 1.51; incompatible with `LocalSet` |
 | **Tokio `current_thread` + `LocalSet`** | Same shape on Tokio <1.51, or per-tenant actors on shared runtime | Stable |
-| **compio** | `io_uring` file/fsync-heavy paths at scale | Actively shipping; boxes each I/O request (`kimojio` = Linux-only alt) |
-| **glommio / monoio / tokio-uring** | Avoid for new designs | Dormant or stale releases (`glommio` fork/stopgap only) |
+| **compio** | `io_uring` file/fsync-heavy paths at scale | Actively shipping (verify crate version/status); boxes each I/O request (`kimojio` = Linux-only alt) |
+| **glommio / monoio / tokio-uring** | Avoid for new designs | Dormant or stale releases at survey time (verify current maintenance status; `glommio` fork/stopgap only) |
 
 ```rust
 let rt = tokio::runtime::Builder::new_current_thread()
@@ -85,6 +85,8 @@ rt.block_on(async move {
 - Diagnose with `tokio-console`; keep `test-util` out of release deps.
 
 ## Parse vs zero-copy & JIT rules
+
+Size/latency ratios below are workload-specific reference points on `log`-shaped payloads; measure on your own schema and crate versions.
 
 | Format | Best when | Key tradeoffs |
 |---|---|---|

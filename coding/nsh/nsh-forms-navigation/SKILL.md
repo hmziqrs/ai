@@ -46,7 +46,7 @@ each(move || routes.get(), |r: &Route| format!("{r:?}"), move |route, index| {
 
 ## Android Back Order & Listeners
 
-Android dispatches back presses in order: (1) top dialog (`onCancel`, closes if `closeOnEscape`), (2) `BackHandler` (`nsh/mobile`) / `on_back_press` listeners most-recent-first (returning `true` consumes), (3) top page (`onBackPress` / `popOnBack`), (4) exit app. Registered `BackHandler` listeners disable Android predictive back previews, so register inside `effect()` only while active:
+Android dispatches back presses in order: (1) top dialog (`onCancel`, closes if `closeOnEscape`), (2) `BackHandler` (`nsh/mobile`) / `on_back_press` listeners most-recent-first (returning `true` consumes), (3) top page (`onBackPress` / `popOnBack`), (4) exit app. Registered `BackHandler` listeners disable Android predictive back previews, so register inside `effect()` only while active. Because listeners run LIFO, re-registering inside reactive effects changes LIFO priority—keep registration stable (depend only on the active flag) and clean up deterministically:
 
 ```tsx
 effect(() => {

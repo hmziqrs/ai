@@ -16,7 +16,7 @@ Router for "make it faster" requests and owner of trustworthy baselines, release
 - SIMD-heavy crates (e.g. `zune-jpeg`) crawl in dev/test builds: set `opt-level = 3` per package in `[profile.dev.package.<name>]` if benchmarking through them.
 - Microbenchmark A/B `[profile.bench]`: pin `lto = "thin"` and `codegen-units = 1`, then re-verify the winner on your shipping profile.
 - `-C target-cpu=native` is **non-distributable** (crashes on older CPUs). Shippable middle ground: `-C target-cpu=x86-64-v2/v3/v4` when fleet floor allows (`references/release-flags.md`).
-- Put project flags in `.cargo/config.toml` under `[target.<triple-or-cfg>]`, not `[build]` (which `cargo-pgo` overrides; `RUSTFLAGS` env var discards config flags entirely):
+- Put project flags in `.cargo/config.toml` under `[target.<triple-or-cfg>]` rather than `[build]`: Cargo picks **one** `rustflags` source by precedence (`RUSTFLAGS` env > `target.<cfg>.rustflags` > `build.rustflags`), so `RUSTFLAGS` or tool-injected flags (e.g., `cargo-pgo`) override lower-precedence config:
 
 ```toml
 [target.x86_64-unknown-linux-gnu]
@@ -26,7 +26,7 @@ rustflags = ["-C", "target-cpu=x86-64-v3"] # only if fleet supports AVX2
 ## Step 1 — Benchmark before touching code
 - Write a `criterion` benchmark and keep the scalar path as the parity oracle (`references/measurement.md`).
 - Put library benchmarks in a **separate workspace member** (`members = ["benchmarks"]`): in-crate benches overstate library speed via intra-crate inlining.
-- Save and compare baselines (`cargo bench -- --save-baseline main`, then `--baseline main`). Ignore deltas inside criterion's ±1% noise band.
+- Save and compare baselines (`cargo bench -- --save-baseline main`, then `--baseline main`). Treat criterion's ~±1% noise band as a starting threshold; verify significance against your runner's actual variance.
 - **Cold-state & small-N**: hot microbenchmarks miss i-cache/branch-predictor coldness; `95+%` of real `slice::sort` calls have `len <= 20`. Use `std::hint::black_box` on inputs and verify a sanity sum.
 - **Variance & CI gates**: buy runner variance (`CoV < 5%`) before trusting gates; gate on CIs or rolling history (`>= 4σ`), or use deterministic instruction counts (`gungraun` on Linux CI). Never trust `llvm-mca` alone — read asm and measure.
 
@@ -46,7 +46,7 @@ Profiling quickstart (details in `references/measurement.md`):
 ## Step 3 — The lever ladder (cheapest first; stop at target)
 1. **Swap an accelerated crate** (`memchr`, `simd-json`, `blake3`, `flate2`+`zlib-rs`, `crc32fast`, `httparse`) → `rust-simd-crates`.
 2. **Fix autovectorization** (`chunks_exact` / `slice::as_chunks`, `algebraic_add` for float reductions) → `rust-simd-kernels`.
-3. **Cut allocations & shrink types** — DHAT/`dhat-rs`, `with_capacity`, `clone_from`, `Cow`, reuse buffers, keep hot by-value types `<= 128 B` → **stay here** (strings → `rust-string-perf`, compact int sets → `rust-succinct-structures`).
+3. **Cut allocations & shrink types** — DHAT/`dhat-rs`, `with_capacity`, `clone_from`, `Cow`, reuse buffers, keep hot by-value types small (e.g., `<= 128 B` starting heuristic) → **stay here** (strings → `rust-string-perf`, compact int sets → `rust-succinct-structures`).
 4. **Parallelize** (`rayon::par_iter`) → `rust-parallel-cache`.
 5. **Cache & affinity** (`CachePadded` / 128 B alignment, blocking, pinning, NUMA) → `rust-parallel-cache`.
 6. **Hand-written SIMD** (`pulp`/`fearless_simd`/`wide` → intrinsics + runtime dispatch) → `rust-simd-kernels`.
@@ -76,15 +76,15 @@ Whole-binary levers owned here (`references/codegen-tooling.md`):
 ### Types, indirection, and containers
 - **Layout**: `repr(Rust)` reorders fields to kill padding (`{u8, u64, u8}` = 16 B vs 24 B `repr(C)`). Flatten nested hot structs; use `repr(C)` only at FFI. Verify with `size_of`, `offset_of!`, or `RUSTFLAGS="-Zprint-type-sizes" cargo +nightly build`.
 - **Niches**: `Option<T>` is same-size as `T` for `&T`, `&mut T`, `Box`, `NonNull`, `NonZero*`, fn pointers, and transparent wrappers. Raw pointers (`*const u8`) have **no** niche (`Option<*const u8>` = 16 B). `#[repr(u8)]`/`repr(C)` on fieldful enums kills niche packing.
-- **Copy/Clone & memcpy**: derived `Clone` lowers like `Copy` after inlining. Above LLVM's per-target cutoff, copies become `memcpy`: **128 B on x86_64, 256 B on aarch64, 64 B on riscv64gc** (`opt-level=3`; 16 B for `[u8; N]` on riscv64gc). Keep hot by-value types `<= 128 B`.
+- **Copy/Clone & memcpy**: derived `Clone` lowers like `Copy` after inlining. Above LLVM's per-target cutoff, copies become `memcpy` (starting heuristics—verify with `cargo asm`/benchmarks on target CPU and `rustc`/LLVM version): **~128 B on x86_64, ~256 B on aarch64, ~64 B on riscv64gc** (`opt-level=3`; ~16 B for `[u8; N]` on riscv64gc). Keep hot by-value types small (`<= 128 B` heuristic).
 - **Generics vs `dyn`**: indirect call itself is ~free; the cost is blocking inlining/constant folding. Monomorphizing 200× bloats `.text` ~10×; split a thin generic wrapper over a non-generic inner fn (`std::fs::read` pattern). Audit with `cargo llvm-lines`.
-- **Indirection**: raw copy < `Rc` < `Arc` << `malloc+free`. Inline `[u8; N]` copy beats `Arc` clone+drop up to ~128–256 B; heap `Vec` clone never beats `Arc<[u8]>`. Contended `Arc` collapses ~17× — clone only where dropped. Avoid `Arc<Vec<u8>>`; use `Box<[u8]>`, `Arc<[u8]>`, or `Bytes`. Exact-fit `SmallVec` beats growing `Vec`, spilled `SmallVec` is worse; known max → `ArrayVec`.
+- **Indirection**: raw copy < `Rc` < `Arc` << `malloc+free`. Inline `[u8; N]` copy beats `Arc` clone+drop up to ~128–256 B (starting heuristic—benchmark on target CPU/allocator); heap `Vec` clone never beats `Arc<[u8]>`. Contended `Arc` collapses ~17× — clone only where dropped. Avoid `Arc<Vec<u8>>`; use `Box<[u8]>`, `Arc<[u8]>`, or `Bytes`. Exact-fit `SmallVec` beats growing `Vec`, spilled `SmallVec` is worse; known max → `ArrayVec`.
 - **Containers**:
   - `Vec` doubles capacity (use `with_capacity`! 1M blind pushes = 19 allocs vs 1).
   - Read-many map: sorted `Vec` + `binary_search` beats `BTreeMap` at all warm lookup sizes (crossover is mutation).
   - `IndexMap` vs `HashMap`: ~1.7× slower lookup, ~7.8× faster iteration, +20% RAM.
   - Never `Vec::insert(0)` in a loop (use `VecDeque::push_front` or push + `reverse()`).
-  - SoA (`Vec<Field>` vs `Vec<Struct>`) wins on selective-field scans of wide elements (`>= 240 B`), parity at 16–24 B.
+  - SoA (`Vec<Field>` vs `Vec<Struct>`) is a starting heuristic that tends to win on selective-field scans of wide elements (`>= 240 B`, parity ~16–24 B)—verify with benchmarks.
 - **ZSTs & moves**: `Vec<ZST>` never allocates (capacity = `usize::MAX`); encode state/proofs as ZSTs. Never assume big values keep their stack address across a move; heap-allocate when address stability matters.
 - **Packed access**: prefer `[u8; N]` + `from_ne_bytes` over `#[repr(packed)]`; if packed, read with `(&raw const s.field).read_unaligned()` (`&s.field` is E0793).
 

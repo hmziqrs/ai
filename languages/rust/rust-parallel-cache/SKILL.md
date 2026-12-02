@@ -24,7 +24,7 @@ Make threading scale: pick the right parallel shape, keep hot data on the right 
 4. **Memory bandwidth saturation**: check `perf stat -e cache-references,cache-misses` (Linux) or Instruments CPU Counters (macOS).
 5. **Migration / locality**: unpinned threads lose L1/L2 state on migration.
 6. **E-core placement (Apple Silicon)**: BACKGROUND QoS can demote CPU-bound threads (~1–17×), though not guaranteed per-thread; verify with timing.
-7. **Per-item work too small**: sub-30 µs tasks drown in wake/steal overhead; batch items per task.
+7. **Per-item work too small**: cold OS thread wake-ups can cost up to ~30 µs, whereas warm Rayon work-stealing scheduling is much cheaper (sub-µs to a few µs) but still drowns tiny items; batch items per task.
 
 ## Parallel shape: work-stealing vs pinned shards vs hybrid
 
@@ -48,7 +48,7 @@ let pool = rayon::ThreadPoolBuilder::new()
 ```
 
 - `spawn_handler(|thread| ...)` is safe (`rayon-core` 1.13+) when you need custom thread names or stack sizes.
-- **Wake-up floor**: cold thread wake-up costs up to ~30 µs. Prefer sequential continuation on the already-awake thread and batch micro-tasks above the wake floor; never `.await` inside rayon callbacks.
+- **Cold OS wakeup vs warm Rayon steal**: a cold OS thread wake-up costs up to ~30 µs, whereas warm Rayon work-stealing dispatch overhead is orders of magnitude smaller (yet still nonzero for tiny items). Prefer sequential continuation on the already-awake thread, batch micro-tasks, and never `.await` inside rayon callbacks.
 - Before hand-rolling `memcpy`, check if you are memory-bandwidth bound; when copying, align *stores* in the main loop after an unaligned head.
 
 ## False sharing & cache-friendly layout
@@ -108,11 +108,11 @@ Size shards per 6-core P-cluster (`hw.perflevelN.*`, not legacy `hw.l2cachesize`
 
 ## Eviction, allocators, maps, channels & validation
 
-- **Eviction**: **SIEVE** (FIFO + visited bit, no hit promotion) is the low-contention default upgrade (>2× vs LRU at 16 threads); **W-TinyLFU** for Zipf traffic; **S3-FIFO** / **ARC** for scan resistance.
+- **Eviction (workload-dependent reference points)**: **SIEVE** (FIFO + visited bit, no hit promotion) is a strong low-contention default (e.g., >2× vs LRU at 16 threads in contended benches); **W-TinyLFU** for Zipf traffic; **S3-FIFO** / **ARC** for scan resistance—benchmark on your access pattern.
 - **Allocators**: **jemalloc** (`tikv-jemallocator` + `background_thread:true`) returns RSS between bursts; check system THP (`madvise` vs `always` via `smaps_rollup`) before chasing phantom RSS. **mimalloc** wins raw MT speed on musl/alloc-heavy paths but can strand memory on quiet threads. One allocator per process (`LD_PRELOAD` for C libs). Arena `into_bump_slice` skips drop glue.
-- **Concurrent maps & hashers**: write-heavy/mixed → **scc** or **dashmap**; read-heavy/tail-sensitive → **papaya**; avoid flurry under load and contrie. Swap hasher with map: `SipHash-1-3` (untrusted keys), `rustc-hash` (`FxHash`, trusted ints), `ahash`/`foldhash` (general), `rapidhash` (portable speed), `nohash-hasher` (random ints). Always `with_capacity` before bulk insert.
+- **Concurrent maps & hashers (workload-specific starting points)**: write-heavy/mixed → **scc** or **dashmap**; read-heavy/tail-sensitive → **papaya**; avoid flurry under load and contrie. Rankings shift with read/write ratio, key size, and contention—benchmark on your workload. Swap hasher with map: `SipHash-1-3` (untrusted keys), `rustc-hash` (`FxHash`, trusted ints), `ahash`/`foldhash` (general), `rapidhash` (portable speed), `nohash-hasher` (random ints). Always `with_capacity` before bulk insert.
 - **Reclamation & read-mostly**: `crossbeam-epoch` (traverse-heavy), `seize` (hyaline, predictable latency), `haphazard` (HP, dormant); safe read-mostly: `arc-swap` (`load` borrows), `seqlock` (`Copy`), `left-right`/`evmap` (single-writer, ~2× RAM).
-- **Channels**: bounded tight-loop → **crossbeam-channel** or `std::sync_channel` (never `kanal` here); unbounded SPSC → **kanal**; sync/async interop → **flume** (`spin` halves contended MPMC). `black_box` received values in benches.
+- **Channels (workload-specific reference points—SPSC vs MPMC, bounded vs unbounded, and contention shift rankings)**: bounded tight-loop → **crossbeam-channel** or `std::sync_channel` (avoid `kanal` here); unbounded SPSC → **kanal**; sync/async interop → **flume** (`spin` halves contended MPMC). `black_box` received values in benches.
 - **Lock-free validation**: **loom** for small exhaustive proofs (not sound for load-buffering; models `SeqCst` as `AcqRel`), **shuttle** for randomized PCT at scale, plus **miri** / **TSan** in CI.
 
 ## Reference files

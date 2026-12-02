@@ -58,7 +58,7 @@ milestones: [M0, M1, M2, M3]
 ## Scope
 <In, out, later>
 ## NFR budgets
-<LCP <=2.5s, CLS <=0.1, INP <=200ms (use TBT in lab + scripted interaction); 0 critical/serious axe violations on wcag2a/aa/21a/21aa/22aa + manual review (axe catches ~57%); SEO/security/browser matrix>
+<LCP <=2.5s, CLS <=0.1, INP <=200ms (measure real interactions for full-lifecycle latency; TBT only tracks load-time main-thread blocking and is not a drop-in proxy); 0 critical/serious axe violations on wcag2a/aa/21a/21aa/22aa + manual review (axe catches ~57% in Deque's audit sample); SEO/security/browser matrix>
 ## Architecture
 <stack, hosting, store, auth; link ADR-<nnn>>
 ## Milestones
@@ -99,7 +99,7 @@ Evidence: arch:<slug>, int:<slug>, journey:<slug>
 
 - **Acceptance criteria:** strict `Given <context>, when <action>, then <one observable result>` order; split multi-outcome `then` clauses. Check must be `tests/<path>` or `parity:` / `lighthouse:` / `axe:` / `bundle:` + name. Ban unmeasurable words ("fast", "intuitive", "correctly").
 - **Tasks:** 1-sentence Goal, 1 relative Area path, `S` or `M` size only, `Satisfies` only from own feature, `Depends on` same/earlier milestone only, **no implementation steps**. First M0 task scaffolds repo and wires green CI checks (`typecheck`, `build`/`lint`, `test`, `test:acceptance`).
-- **Status & protection:** never put status words or checkboxes in `prd/`. Builders read `prd/` and never edit `prd/`, `tests/acceptance/`, or `tests/parity/` (enforced via CI path check).
+- **Status & protection:** never put delivery-progress words (`todo`, `in-progress`, `done`) or checkboxes in `prd/` (those belong in the tracker); immutable lifecycle markers (`Status: dropped`, `superseded by ...`) on retired IDs are the sole exception. Builders read `prd/` and never edit `prd/`, `tests/acceptance/`, or `tests/parity/` (enforced via CI path check).
 
 ## 5. Lint, Critics & Review Gates
 
@@ -113,4 +113,4 @@ Run stage rules cumulatively (`ERROR <id> <rule> <reason>` blocks; `WARN` does n
 
 **5 Fresh Critics** (read files + discovery pack only): (1) **Completeness** (unmapped archetypes/journeys, missing UI states), (2) **Testability** (unobservable `then`, missing/vague checks), (3) **Consistency** (entity/field drift vs `data-model.md`), (4) **Feasibility & order** (forward deps, NFRs, missing test doubles), (5) **Scope** (gold plating, brand/content bleed, filler). Format: `| ID | Severity (high/medium/low) | What breaks | Evidence |`. Revise high/medium findings and rerun up to 3 rounds (or 2 rounds with no drop in `high`); log leftovers as `A-<nnn>` in `prd/assumptions.md`. Never waive lint errors.
 
-**Review & No-Reference Variant:** Owner reviews local PRD/tasks before implementation unless an explicit small end-to-end request waives it. Changes touching overview or adding >10% features return to owner. Without a reference URL, S1 becomes sourced web research, set `reference: []` and all `parity_target` keys `false` (skipping evidence/coverage lint), and S4 writes journey tests from ACs.
+**Review, Amendments & No-Reference Variant:** Owner reviews local PRD/tasks before implementation unless an explicit small end-to-end request waives it. Mid-build changes to `prd/` or protected tests must go through a dedicated spec-amendment PR reviewed separately from implementation diffs; changes touching overview or adding >10% features return to owner. Without a reference URL, S1 becomes sourced web research, set `reference: []` and all `parity_target` keys `false` (skipping evidence/coverage lint), and S4 writes journey tests from ACs.

@@ -19,7 +19,7 @@ dev_dependencies:
   slang_build_runner: ^4.18.0
 ```
 
-Keep `slang.yaml` (CLI) and `build.yaml` (`build_runner`) in sync—the CLI stops at whichever file it lists first:
+When both `slang.yaml` (CLI) and `build.yaml` (`build_runner`) exist, `slang.yaml` takes precedence in CLI lookup—keep them in sync or use only one:
 
 ```yaml
 # slang.yaml (mirror under targets.$default.builders.slang_build_runner.options in build.yaml)
@@ -73,7 +73,7 @@ String b = tr.home.attemptsRemaining(count: 3);
 ## Regeneration, Analysis & Testing
 
 - **CLI (recommended)**: `dart run slang` overwrites committed `*.g.dart`. Drift check: `dart run slang && git diff --exit-code` (requires `timestamp: false`).
-- **build_runner**: `dart run build_runner build` (`-d` / `--delete-conflicting-outputs` are removed flags). On cold cache with committed output, the default builder fails with `Asset already exists`—delete `translations*.g.dart` before regenerating or use the `legacy` builder.
+- **build_runner**: `dart run build_runner build` (`-d` / `--delete-conflicting-outputs` are ignored since `build_runner` 2.7.0 because conflicting-output deletion became automatic). On cold cache with committed output, the default builder fails with `Asset already exists`—delete `translations*.g.dart` before regenerating or use the `legacy` builder.
 - **Analyze**: `dart run slang analyze` writes `_missing_translations.json` and `_unused_translations.json` (`--full` scans Dart sources; `--exit-if-changed` exits 1 only if existing on-disk reports change). Missing keys only report when `fallback_strategy != none`.
 - **Tests**: `build()` returns a `Future`—`await` it or call `buildSync()`. Assert every `AppLocale.languageCode` is in `kMaterialSupportedLanguages`.
 
@@ -95,5 +95,5 @@ Generates into `arb-dir` (import `l10n/app_localizations.dart`; no `package:flut
 - **Locale code normalization**: `zh-Hans.i18n.json` becomes `AppLocale.zhHans` (file name != enum identifier).
 - **Global `t` in widgets**: silently misses locale switches; use `context.t` / `Translations.of(context)` under `TranslationProvider`.
 - **`fallback_strategy: none` (default)**: missing keys in secondary locales fail Dart compilation even though `dart run slang` exits 0.
-- **Missing plural resolver**: languages without a built-in resolver (`zh`, etc.) log an error and fall back tolerances rather than throwing; call `LocaleSettings.setPluralResolver`. Built-ins: `ar`, `cs`, `de`, `en`, `es`, `fr`, `he`, `it`, `ja`, `pl`, `ru`, `sv`, `uk`, `vi`.
+- **Missing plural resolver**: languages without a built-in resolver (`zh`, etc.) log an error and fall back to defaults rather than throwing; call `LocaleSettings.setPluralResolver`. Built-ins: `ar`, `cs`, `de`, `en`, `es`, `fr`, `he`, `it`, `ja`, `pl`, `ru`, `sv`, `uk`, `vi`.
 - **RTL goldens**: Arabic/RTL mirrors layout; pin locale, font (e.g. Noto Sans Arabic), viewport, and text scale in golden tests.

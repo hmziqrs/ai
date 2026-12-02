@@ -30,7 +30,7 @@ Choose and tune durable local state in order: (1) **engine** (B-tree vs LSM vs S
 | **SQLite (`rusqlite`)** | Battle-tested B-tree | Reliability trumps raw throughput | Slowest random reads in KV benchmarks |
 | **sled** | — | **Do not ship for durability.** Beta (`0.34.7`); README defers to SQLite/RocksDB/LMDB | Ongoing rewrite; not production-ready |
 
-- **B-tree vs LSM**: B-trees win random reads and **individual synced writes**; LSMs win **batch writes**, removals, and compacted size.
+- **B-tree vs LSM (workload- and working-set-dependent)**: B-trees typically win random reads and **individual synced writes**; LSMs typically win **batch writes**, removals, and compacted size—benchmark on your key/value distribution and storage medium.
 - **LMDB 1.0** adds opt-in page encryption/checksums, 2PC (`mdb_txn_prepare`), and incremental backup (format v3; dump/reload to migrate from 0.9 v1). `heed` also supports `nested_read_txn`.
 - **Niche**: path-shaped metadata can use a custom on-disk ART; `redb-turbo` fork adds AES-256-GCM + zstd pages (28 B/page overhead).
 
@@ -58,16 +58,16 @@ wtx.commit()?;
 
 ## The `mmap` Decision
 
-- **Read-mostly, working set in RAM**: LMDB's default **read-only mmap** keeps pages clean and reclaimable, avoiding dirty-page writeback stalls and TLB/dirty-tracking overhead.
-- **Write-heavy or larger-than-RAM**: avoid `mmap` writes (`MDB_WRITEMAP` is slower than `pwrite` above RAM, drops wild-pointer protection, and forbids nested txns). Use `redb` (`pwrite` + `sync_data`) or an LSM (`fjall`).
+- **Read-mostly, working set in RAM**: LMDB's default **read-only mmap** keeps pages clean and reclaimable, avoiding dirty-page writeback stalls and TLB/dirty-tracking overhead (workload-dependent—verify working-set residency).
+- **Write-heavy or larger-than-RAM**: avoid `mmap` writes (`MDB_WRITEMAP` often trails `pwrite` once working set exceeds RAM, drops wild-pointer protection, and forbids nested txns). Use `redb` (`pwrite` + `sync_data`) or an LSM (`fjall`), and benchmark both on your target medium.
 - **LMDB at scale**: monitor free-list growth; schedule periodic compaction (`Env::copy_to_path` with `CompactionOption::Enabled`) or shard before `mdb_page_alloc` fragmentation stalls hit.
 
 ## LSM Quick Rules
 
 - **Worst-case point-read I/O**: `L0_segments + (level_count - 1)`. Keep L0 shallow.
 - **Fanout (`level_ratio_policy`)**: read-amp vs write-amp dial. Higher fanout = faster reads, higher write amp. `fjall` 3.1 defaults: 64 MiB tables, `l0_threshold = 4` (256 MiB L1), fanout `10`, 7 levels, 64 MiB memtable.
-- **Bloom filters**: `fjall` defaults to `0.0001` FPR at L0, `10 bits/key` at L1+. Hash sharing (SHaMBa) keeps per-lookup hashing O(1). Only L0 filters and L0–L1 indexes stay pinned by default.
-- **Compression**: `fjall` defaults to uncompressed L0–L1 data blocks and LZ4 from L2 down (index blocks uncompressed).
+- **Bloom filters (`fjall` 3.1 defaults)**: `0.0001` FPR at L0, `10 bits/key` at L1+. Hash sharing (SHaMBa) keeps per-lookup hashing O(1). Only L0 filters and L0–L1 indexes stay pinned by default.
+- **Compression (`fjall` 3.1 defaults)**: uncompressed L0–L1 data blocks and LZ4 from L2 down (index blocks uncompressed).
 - **Block layout**: single-allocation blocks with embedded sparse indexes cut block memory overhead 2–5x for small keys/values and speed up uncached block reads.
 
 ## Pitfalls

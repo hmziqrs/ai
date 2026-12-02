@@ -30,9 +30,11 @@ let v: Vec<CompactString> = inputs.iter().map(|s| CompactString::new(s)).collect
 
 ## String-Type Decision Tree
 
-Climb rungs only with a measured reason (`references/string-types.md` has full layout/timing tables):
+Climb rungs only with a measured reason (`references/string-types.md` has full layout/timing tables; all timings and layouts vary by target, `rustc`, allocator, and crate version):
 
 | Rung | Type | Use when | Avoid when |
+|---|---|---|---|
+| 0 | `[u8; N]` / `enum` / newtype ID | Fixed-width or closed-domain values (zero heap) | Arbitrary variable-length text |
 |---|---|---|---|
 | 1 | `String` | Default owned/mutable string (24-B handle, capacity slack) | — |
 | 2 | `Box<str>` | Frozen/write-once fields, map keys (16-B handle, exact `len` heap block) | You still need to append/mutate |
@@ -70,6 +72,8 @@ fn label(code: u16) -> Cow<'static, str> {
 - Case-insensitive equality: `a.eq_ignore_ascii_case(b)` makes **0 allocs** (vs 2 for `a.to_lowercase() == b.to_lowercase()`) and returns immediately on length mismatch.
 
 ## Negative Results & Traps
+
+Timings below are reference points that vary by target, `rustc`, allocator, and crate version:
 
 - **SSO heap path is slower than `String`**: ~16 ns (`CompactString`), ~23 ns (`EcoString`), ~33 ns (`SmartString` 1.x) vs ~14 ns (`String`).
 - **`Option<EcoString>` is 24 B, NOT niche-optimized** (grows from 16 B). `Option<CompactString>` keeps 24 B; `Option<SmartString>` grows to 32 B.

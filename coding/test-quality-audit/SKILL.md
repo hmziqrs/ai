@@ -16,7 +16,7 @@ Use for requests to audit inherited or generated tests, investigate escaped defe
 Start with the requested module, recent escaped defect, or critical user flow. Prefer a risk-based sample over an unrequested repository-wide investigation. Record before interpreting results:
 
 - **Audit mode:** findings only, or changes already authorized by the user.
-- **Scope:** modules, flows, sampled tests, and important areas left unexamined.
+- **Scope:** modules, flows, sampled tests, shared test fixtures, test-runner/harness config, and important areas left unexamined.
 - **Expected behavior:** specification, acceptance criteria, or known regression.
 - **Baseline:** relevant command, result, existing failures, and environment limits.
 
@@ -45,7 +45,7 @@ Map the sampled critical flow to what unit, integration, and end-to-end checks e
 
 ## Use Mutation Evidence Selectively
 
-Use a bounded mutation probe when uncertainty about an assertion's sensitivity justifies its cost. Prefer existing tooling and a small scope; do not install tools or add CI gates merely to complete an audit. For an authorized probe, read [the mutation procedure](references/mutation-probes.md).
+Use a bounded mutation probe when uncertainty about an assertion's sensitivity justifies its cost: introduce one reversible single-line fault in the target branch/predicate, run the scoped test, confirm whether it fails, and revert immediately. Prefer existing tooling and a small scope; do not install tools or add CI gates merely to complete an audit. For the full procedure, read [the mutation procedure](references/mutation-probes.md).
 
 - A behavior-attributable failure shows sensitivity to that specific fault.
 - A valid surviving mutation raises a question about the fault or requirement.

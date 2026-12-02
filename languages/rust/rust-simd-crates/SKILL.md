@@ -39,7 +39,7 @@ Prefer runtime-dispatched, stable-Rust crates (`memchr`, `aho-corasick`, `simdut
      Verify `zlib-rs feature "std"` via `cargo tree -e features -i zlib-rs`.
    - `memchr` and `aho-corasick` under `no_std` on x86_64 lose runtime AVX2/Teddy detection.
    - `bytecount` on x86_64 needs the opt-in `runtime-dispatch-simd` feature.
-   - `base64` >= 0.23: SIMD is only in `base64::engine::simd::Simd`; `general_purpose` stays scalar.
+   - `base64` >= 0.23: `general_purpose` stays scalar; use `base64::engine::simd::Simd` or its ISA-specific engines for SIMD.
    - `httparse` under `no_std` disables SIMD in `build.rs`.
 
 ## Horizontal SIMD: metadata filtering
@@ -73,7 +73,7 @@ CPU inference crates store narrow (`f16`/`bf16`/`int8`) and compute wide (`f32`/
 ## Do NOT recommend (premise corrections)
 - **`simdzone`**: C library (NLnetLabs), not Rust; no SIMD DNS zone parser in Rust.
 - **`fast-float2` / `lexical` / `fastdate` / `rapidhash` / `ammonia` / `lol_html` / `geo`**: scalar/algorithmic (no arch SIMD intrinsics; `lol_html` uses `memchr` only).
-- **`faster` / `arrow2` / `packed_simd_2`**: abandoned/archived (`packed_simd2` does not exist on crates.io).
+- **`faster` / `arrow2` / `packed_simd_2`**: abandoned/archived (`packed_simd2` is not published).
 - **`vek`**: scalar `#[repr(C)]` on stable; SIMD is nightly-only.
 - **`simdeez` / `thermite` / `magetypes` / `aprender-*`**: flagged as AI-driven or buggy (`simdeez#131`); avoid or audit source carefully.
 - **`varint-simd`**: dormant; `prost` unrolled scalar decode (~1.74 GB/s) tied it in macrobenchmarks.

@@ -13,7 +13,7 @@ Leveled-LSM tuning knobs for `fjall` 3.x (`lsm-tree` 3.1.10) and cross-engine ba
 
 ## Bloom Filters & Block Layout
 
-- **Defaults**: `filter_policy` = `0.0001` FPR at L0, `10 bits/key` at L1+.
+- **Defaults (`fjall` 3.1)**: `filter_policy` = `0.0001` FPR at L0, `10 bits/key` at L1+.
 - **Hash sharing (SHaMBa)**: computes `key_hash` once per lookup (O(1) across segments); without it, checking >24 segments costs >1 us CPU.
 - **Pinning (`KeyspaceCreateOptions`)**:
   - `filter_block_pinning_policy`: pins **L0 only** by default.
@@ -23,7 +23,7 @@ Leveled-LSM tuning knobs for `fjall` 3.x (`lsm-tree` 3.1.10) and cross-engine ba
 
 ## Per-Level Compression
 
-Configured via `KeyspaceCreateOptions`:
+Configured via `KeyspaceCreateOptions` (`fjall` 3.1 defaults):
 - `data_block_compression_policy`: with default `lz4` feature, L0–L1 are **uncompressed** and L2+ use **LZ4** (no compression if `lz4` feature is off).
 - `index_block_compression_policy`: **uncompressed** at all levels by default.
 - `redb` has no built-in compression (`redb-turbo` adds zstd pages).
@@ -41,5 +41,5 @@ From redb's single-machine comparison (Ryzen 9950X3D + Samsung 9100 PRO NVMe; lo
 | Bulk load (ms) | **9232** | 17063 | 13969 | 18619 | 15341 |
 | Compacted size | 1.26 GiB | 1.69 GiB | **454.71 MiB** | 1000.95 MiB | 556.85 MiB |
 
-Key takeaway: B-trees win random reads and **individual synced writes**; LSMs win **batch writes** and removals. Re-benchmark finalists on your actual storage medium (NVMe vs network-attached).
+Key takeaway: B-trees typically win random reads and **individual synced writes**; LSMs typically win **batch writes** and removals, depending on working set, key distribution, and sync mode. Re-benchmark finalists on your actual storage medium (NVMe vs network-attached).
 - Note: `sled` (0.34.7) is omitted—its README defers reliability to SQLite, price/perf to RocksDB, and multi-process to LMDB.

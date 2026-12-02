@@ -63,11 +63,11 @@ Aria snapshots are the primary signal because structure survives content changes
   ```
 - Use regex (`/.+/`, `/\d+ results/`) for content names; exact names only for fixed chrome labels.
 - Choose children mode per region: `contain` (lists), `equal` (fixed nav), `deep-equal` (small fixed components).
-- Use only `[a-z0-9-]` before `.aria.yml` (Playwright strips dots, breaking template lookup). Create width-specific templates when layout collapses (e.g. 390 px). Never generate templates from the clone.
+- Use only `[a-z0-9-]` before `.aria.yml` when using Playwright's managed snapshot path resolver (it strips dots during template lookup; custom `snapshotPathTemplate` or explicit path loading avoids this). Create width-specific templates when layout collapses (e.g. 390 px). Never generate templates from the clone.
 
 ## Pixel Diff of Static Chrome Only
 
-Diff only static chrome (header, primary nav, footer, layout grid), masking dynamic slots (`mask` option). Playwright's default `threshold: 0.2` is too lax; start near `0.05` and calibrate `maxDiffPixelRatio` / `maxDiffPixels` against the whole image (including masked pixels). A vision judge is L6 judged evidence only—never a pass/fail gate.
+Diff only static chrome (header, primary nav, footer, layout grid), masking dynamic slots (`mask` option). Playwright's default `threshold: 0.2` is too lax; start near `0.05` and calibrate `threshold` and `maxDiffPixelRatio` / `maxDiffPixels` per region size and font rendering (a small 48px nav strip has a very different pixel denominator than a full-viewport grid, and ratios are computed over the whole image including masked pixels). A vision judge is L6 judged evidence only—never a pass/fail gate.
 
 | Region | Scope | Masked | `threshold` | Max diff ratio |
 |---|---|---|---|---|
@@ -92,9 +92,9 @@ Score = `passing checks / all checks in archetype` (one check = one aria templat
 
 ## Calibration: Noise and Sensitivity
 
-1. **Noise (10 runs):** capture the reference 10 times with `maxDiffPixels: 0`; compute `count / (width * height)`. Set thresholds with margin (e.g., 2x max noise). Fix any aria or pixel noise at its source (fonts, masks, animations).
-2. **Sensitivity (3 runs each in scratch):** inject 1 fault/case and confirm all 3 runs fail the target check (while unfaulted passes): remove nav link (aria), `h1`->`h2` (aria), move footer above main (grid pixels + landmark order), small header bg shift `#ffffff`->`#e8e8e8` (pixel), remove journey target, make journey control no-op.
-3. Record environment, noise, thresholds, fault results, and reviewer in `tests/parity/calibration/`; recalibrate on font/browser/OS/viewport/seed changes.
+1. **Noise baseline:** capture the reference across repeated runs (e.g., 5–10 runs) with `maxDiffPixels: 0`; compute `count / (width * height)` and set thresholds with margin (e.g., 2x max noise). Fix any aria or pixel noise at its source (fonts, masks, animations).
+2. **Sensitivity probes (in scratch):** inject targeted single-fault cases (remove nav link, `h1`->`h2`, reorder landmark, subtle header bg shift `#ffffff`->`#e8e8e8`, remove/no-op journey control) and confirm each fails the target check while unfaulted passes.
+3. Record environment, noise, thresholds, fault results, and reviewer in `tests/parity/calibration/`. When environment, fonts, browser, OS, or seed data change, run proportional recalibration scoped to the affected viewports and chrome regions.
 
 ## Output Hygiene & Anti-Gaming
 

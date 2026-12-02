@@ -71,12 +71,12 @@ Requests must pass **both** `nsh.json` `"capabilities"` and host grants. Known t
 
 ```json
 "capabilities": {
-  "network": { "hosts": ["*.cdn.example.com"], "http": [{ "host": "quotes.example.com", "methods": ["GET"], "pathPrefix": "/v1/" }] },
+  "network": { "hosts": ["*.cdn.<host>"], "http": [{ "host": "<api-host>", "methods": ["GET"], "pathPrefix": "/v1/" }] },
   "clipboard": true, "host": ["user.*"], "openUrl": { "schemes": ["https", "mailto"] }
 }
 ```
 - **Omitted `"capabilities"`** allows everything except `network.sockets`, `host`, and `webview.input`. Always declare and review third-party manifests.
-- **Wildcards:** `*.example.com` does not match `example.com`—list both. `webview.hosts` checks top-level navigation only.
+- **Wildcards:** `*.<domain>` does not match `<domain>`—list both. `webview.hosts` checks top-level navigation only.
 - **Typos:** `nsh check` ignores capability typos; `nsh build` catches unknown keys. Refusals reject with `ERR_ACCESS_DENIED` (`permission`, `resource`).
 - **Native components & Rust:** Capabilities do not restrict registered native components or a Rust crate's own native code.
 - **VM limits (defaults):** 256 MB heap, 4096 KB stack (`RangeError`), 10 s bundle eval, 2 s per-call budget, 200k nodes, 8M queued ops, 1M canvas ops. Test tight limits via `nsh run App.tsx --limits memory=128MB,call=500ms`.
@@ -84,7 +84,7 @@ Requests must pass **both** `nsh.json` `"capabilities"` and host grants. Known t
 
 ## Compatibility & Review Checklist
 
-Packages built for an older runtime run on newer hosts. Unknown capabilities in a newer package are ignored (never widened); grants with unknown keys are dropped whole. Include `default` in `switch` on `platform.os` or states, and test against `--min-runtime`.
+Packages built for an older runtime run on newer hosts. Unknown capabilities in a newer package are ignored (never widened); for host grants, do not assume uniform whole-grant fallback across runtime versions—validate and reject unknown keys explicitly (e.g., check `grantCapabilities` / `setGrantedCapabilities`). Include `default` in `switch` on `platform.os` or states, and test against `--min-runtime`.
 
 - [ ] `root.secret` is offline; `*.secret` is git-ignored; `root.pub` is bundled in the host.
 - [ ] Certificates use narrow `--apps` patterns and <=365 days; every release raises `build` and runs `nsh verify --root`.

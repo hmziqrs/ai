@@ -2,12 +2,12 @@
 
 ## 1. Channel chooser
 
-Controlling variables in order: **boundedness**, **topology** (SPSC/MPSC/MPMC), **work between sends**, then message size. Always `black_box` received values in channel benchmarks.
+Controlling variables in order: **boundedness**, **topology** (SPSC/MPSC/MPMC), **work between sends**, then message size. Numbers below are workload-specific reference points (SPSC vs MPMC, contention profile), not universal rankings; always `black_box` received values in channel benchmarks.
 
 | Regime | Pick | Why |
 |---|---|---|
 | Bounded tight-loop (any topology) | **crossbeam-channel** or `std::sync_channel` | Lock-free Vyukov array queue (6–9 ns/msg SPSC; crossbeam wins MP cells) |
-| Bounded tight-loop | **never `kanal`** | Single mutex around `VecDeque`; park/unpark resonates (52–587 ns/msg, 3–90× slower) |
+| Bounded tight-loop | **avoid `kanal`** | Single mutex around `VecDeque`; park/unpark resonates (52–587 ns/msg, 3–90× slower in tight-loop benches) |
 | Unbounded SPSC hot path | **kanal** (crossbeam close 2nd) | Cheap uncontended mutex fast path (5.5–36 ns vs crossbeam 9.1) |
 | Unbounded MPSC, ≥µs work between sends, ≥24 B | **kanal** over flume/std | Beats flume/std; vs crossbeam is host-dependent |
 | Contended MPMC with blocking | avoid `flume` default | Default `Mutex` costs ~2.1–2.2× its `features=["spin"]` build; pick `flume` for sync/async API breadth, not throughput |

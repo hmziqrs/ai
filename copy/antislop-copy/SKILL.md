@@ -41,15 +41,14 @@ Keep a setup command or working example when the reader needs it to act.
 - Keep attribution and scope. "Most of the 40 customers we interviewed" stays attributed. Never turn it into a general claim.
 - Leave prices, legal text, quotations, links, code, and identifiers unchanged.
 - Update counts when the list changes. "Three reasons" becomes "Two reasons" if one is removed.
-- If sources conflict, keep both values and flag the conflict. Do not pick one silently.
+- If sources conflict, do not pick one silently or leak editorial notes into publishable copy; preserve the safest unconflicted wording (or mark the gap for review) and flag both values in the delivery summary.
 - Flag unsupported competitor, certification, or security claims. Do not strengthen them.
 
 ## Style
 
-- Keep articles and connectors. Avoid fragment runs like "Fast. Simple. Secure."
+- Default to keeping articles and connectors (avoiding fragment runs like "Fast. Simple. Secure.") and avoiding em dashes in authored prose; yield to explicit brand or author voice when appropriate. Contractions are fine.
 - Keep the author's voice: "I" for a solo author, "we" for a company, "you" for the reader.
 - Do not start every sentence with the product name.
-- Avoid em dashes in authored prose. Contractions are fine.
 - Each page must stand alone for a visitor arriving from search. Repeat a brief product definition where needed.
 
 ## Examples

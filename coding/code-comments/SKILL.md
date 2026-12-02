@@ -31,11 +31,11 @@ Remove these from code you are already editing. Do not run a repository-wide com
 
 Ask whether the note states a caller obligation, a safety invariant, or a constraint that code cannot express. Try a better name or a type first. A test or assertion can enforce a constraint without a comment. If none of the three applies, omit the comment.
 
-Keep discretionary notes to one or two lines, three at most. Contract and safety docs may run longer when completeness requires it.
+Aim for 1–3 lines for discretionary notes. Contract and safety docs may run longer when completeness requires it.
 
 ## Stale and Unclear Comments
 
-If your change makes a comment wrong, update or delete it. If you find a comment whose rationale you cannot verify, leave it in place and report it. Do not delete it on guesswork.
+If your change makes a comment wrong, update or delete it. For an unclear comment, inspect immediate callers or local history within scope; if its rationale remains unverified, leave it in place and report it rather than deleting on guesswork.
 
 ## Review Mode
 
@@ -44,5 +44,5 @@ When asked to review, report findings with file and line. Edit only when the req
 ## Copy-Paste Rule
 
 ```text
-Comments: default to none. Add one only for a public contract, a required safety invariant, or a constraint the code cannot express. Keep discretionary notes to three lines at most. Never narrate code or add banners, change history, or commented-out code. Preserve shebangs, encoding and build tags, lint and type directives, generator markers, and license headers. Never invent issue or spec links.
+Comments: default to none. Add one only for a public contract, a required safety invariant, or a constraint the code cannot express. Aim for 1–3 lines for discretionary notes. Never narrate code or add banners, change history, or commented-out code. Preserve shebangs, encoding and build tags, lint and type directives, generator markers, and license headers. Never invent issue or spec links.
 ```

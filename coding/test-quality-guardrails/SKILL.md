@@ -29,9 +29,11 @@ Preserve the team's chosen policy. When none is specified, propose focused tests
 If the team explicitly wants generation only on request, use this alternative in place of the `### Adding tests` paragraph below (never combine contradictory policies):
 
 ```markdown
-Add tests only when the user's request authorizes them. A failing check or a
-coverage suggestion alone does not authorize generating replacement tests.
-Continue to run the relevant existing checks for implementation changes.
+Add tests only when the user's request authorizes them, or as a targeted
+regression check when implementation uncovers a concrete new risk (never
+unrequested suite expansion). A failing check or a coverage suggestion alone
+does not authorize generating replacement tests. Continue to run the relevant
+existing checks for implementation changes.
 ```
 
 ## Copy-Ready Core Policy
@@ -83,7 +85,7 @@ Explain any changed expectations and the behavior that authorized them.
 
 Use filtered test runs for fast iteration while preserving broader completion/CI requirements; if selective checks use a nightly full-suite backstop, name that arrangement and its limits. Distinguish a new implementation attempt from unchanged repetition with an explicit retry budget when needed.
 
-Add enforcement only when requested and supported by the current harness (e.g., Stop hooks that verify work before turn end, or hash checks for explicitly frozen acceptance tests). Protect the check command configuration alongside the tests so an agent cannot rewrite the gate, retain an authorized path for intended contract updates, and never freeze every test or install hooks incidentally.
+Add enforcement only when requested and supported by the current harness (e.g., Stop hooks or hash checks for explicitly frozen acceptance tests). Enforce protected test and runner/check config paths outside the writing agent—via CI path checks, CODEOWNERS, or a separate review step, never self-enforced by the writer—while retaining an authorized path for intended contract updates and never freezing every test incidentally.
 
 ## Review and Deliver
 

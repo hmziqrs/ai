@@ -30,8 +30,12 @@ Create `createMotion` inside the owning component (`If` and `Each` are globals i
 
 ```tsx
 const row = createMotion({ enter: "fadeInUp", delay: Math.min(props.index, 10) * 60 });
+let removing = false;
 const remove = async () => {
-  await row.play("fadeOutLeft"); // resolves { finished }; await before removing
+  if (removing) return;
+  removing = true;
+  const { finished } = await row.play("fadeOutLeft"); // guard re-entry across rapid toggles
+  if (!finished) { removing = false; return; }
   LayoutAnimation.easeInEaseOut();
   props.onRemove();
 };
@@ -41,7 +45,7 @@ return <View style={row.style} onPress={remove} />;
 - Presets (TSX / `MotionPreset::*`): Enter (`fadeIn`, `fadeInUp`, `fadeInDown`, `zoomIn`, `popIn`, `slideInUp`, `flipInX`), Exit (`fadeOut`, `fadeOutLeft`, `zoomOut`, `popOut`, `slideOutDown`), Attention (`shake`, `headShake`, `pulse`, `heartbeat`, `wiggle`, `tada`), Loop (`spin`, `float`, `breathe`, `sway`, `bob`, `glow`).
 - Motions animate `opacity` and `transform` only (use `transform: m.transform` to keep custom opacity). They respect reduced motion automatically.
 - For `Animated.stagger`, get unstarted animations via `m.animation("fadeInUp")` with hidden `initial`.
-- **Layout animations:** Call `LayoutAnimation.configureNext(...)` right before the state update. In Rust, `ElementRef::animate_layout(transition)` scopes the animation to one element and its pushed siblings.
+- **Layout animations & sibling coordination:** `LayoutAnimation.configureNext(...)` / `easeInEaseOut()` applies to the **next commit batch**—call it right before the state update. Sibling coordination is a separate pattern: use Rust `ElementRef::animate_layout(transition)` to scope layout to one element and its pushed siblings, or drive siblings explicitly with shared/staggered `Animated` values in TSX.
 
 ## Animated Values & Bound Gestures
 

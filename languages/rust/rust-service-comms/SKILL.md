@@ -18,7 +18,7 @@ Wire-side performance between `poll_write` and decoded handler arguments: HTTP t
 
 1. **Stale `h2`?** Lockfiles pinning `h2 <= 0.4.15` miss lockless flush, byte-wide HPACK tables, and encode-buffer reuse. Check `cargo tree -i h2`; run `cargo update -p h2` (>= 0.4.16).
 2. **Wrong protocol?** HTTP/2 over LAN/loopback can be slower than HTTP/1.1 + keep-alive (check `TCP_NODELAY` too).
-3. **Connection topology**: one `Client`/`Channel` per process. When one h2 connection plateaus (~36k req/s), open **multiple connections** (`Channel::clone` shares one connection).
+3. **Connection topology**: one `Client`/`Channel` per process. When one h2 connection plateaus (e.g., ~36k req/s in single-conn benches—measure your workload), open **multiple connections** (`Channel::clone` shares one connection).
 4. **Codec, not framework**: use `#[prost(bytes = "bytes")]` decoded from `Bytes`; flatten hot maps to `Vec<(K, V)>`.
 5. **Buffer discipline**: `split_to(n).freeze()`, never `mem::take` on a reusable buffer.
 6. **Body-wrapping middleware**: `CompressionLayer`/`DecompressionLayer` can stall streams or regress 10x on old versions; check `TCP_NODELAY` first.
@@ -26,19 +26,21 @@ Wire-side performance between `poll_write` and decoded handler arguments: HTTP t
 
 ## Transport & hyper (`references/http-transport.md`)
 
-- **Protocol**: LAN/loopback -> **h1 + keep-alive**; many parallel streams over high-latency links -> **h2**; 0-RTT/TTFB-bound -> **h3/QUIC** (note bulk transfer can trail h2).
+- **Protocol (workload-dependent—measure on target path)**: LAN/loopback often favors **h1 + keep-alive**; many parallel streams over high-latency links favor **h2**; 0-RTT/TTFB-bound paths favor **h3/QUIC** (bulk transfer can trail h2).
 - **Clients**: one `reqwest::Client` / `ureq::Agent` per process. `hyper-util` pools default to 90 s idle / unlimited per host and need an explicit `pool_timer` to reap idle connections (`reqwest` wires one).
 - **hyper h2 defaults**: server windows 1 MiB, client 5 MiB conn / 2 MiB stream, `max_concurrent_streams` 200, `max_header_list_size` 16 KiB (raise for large JWT/cookies), keep-alive pings **disabled** (enable behind NAT/LBs).
 - **hyper h1**: `max_headers` moves headers from stack (100) to heap (~5% cost); prefer `HeaderMap::with_capacity(n)` + `from_static`.
 
 ## gRPC / tonic (`references/rpc-grpc.md`)
 
-- **Runtime shape**: `current_thread` beat `multi_thread` by 25% at 1 CPU with much lower p99; past ~8 cores, multiple single-threaded runtimes can outscale one Tokio I/O driver.
+- **Runtime shape (workload-dependent baseline)**: `current_thread` beat `multi_thread` by 25% at 1 CPU with much lower p99 in `grpc_bench`; past ~8 cores, multiple single-threaded runtimes can outscale one Tokio I/O driver. Measure on your workload.
 - **h2 single-connection ceiling**: one `Mutex` per h2 connection guards stream bookkeeping (`h2#531`). Add connections when one plateaus; `Channel::clone` shares the same connection.
-- **tonic knobs**: `connect_lazy` at startup; enable `http2_keep_alive_interval`; `tcp_nodelay` is `true` by default; tune `BufferSettings` (default 8 KiB/direction/RPC, 32 KiB yield) for high concurrency. `balance_channel` p2c uses constant load `0` (no in-flight awareness).
-- **Ecosystem**: `tonic` is in bug-fix-only mode under `grpc/grpc-rust`; the new `grpc` crate (0.9.0) is a client-only preview—**stay on `tonic` for production**. `connect-rust` Connect unary framing beats gRPC by ~1.23x at high concurrency (no 5-B envelope or trailer `HEADERS`).
+- **tonic knobs**: `connect_lazy` at startup; enable `http2_keep_alive_interval`; `Server::builder()` sets `tcp_nodelay(true)` by default while `Server::default()` sets `false` (verify per `tonic` version); tune `BufferSettings` (default 8 KiB/direction/RPC, 32 KiB yield) for high concurrency. `balance_channel` p2c uses constant load `0` (no in-flight awareness).
+- **Ecosystem**: `tonic` is in bug-fix-only mode under `grpc/grpc-rust`; the new `grpc` crate (0.9.0) is a client-only preview—**stay on `tonic` for production**. `connect-rust` Connect unary framing reached ~1.23x gRPC in high-concurrency benches (no 5-B envelope or trailer `HEADERS`).
 
 ## Wire Formats & Buffers (`references/wire-formats.md`)
+
+Reference codec baselines (workload-dependent—measure on your payloads):
 
 | Codec | Size vs JSON | Enc MB/s | Dec MB/s | Rule |
 |---|---|---|---|---|
@@ -63,9 +65,9 @@ let frame = recv_buf.split_to(frame_len).freeze();
 
 ## Router & Middleware Overhead
 
-- **Routers**: `matchit` (~38.5 ns/match) vs `actix-router` (linear regex scan over dynamic routes: 12.7 ns static to ~7.5 us 404; nest scopes to shrink scans). Trap: both treat `:param` as literal text (use `{param}`).
+- **Routers (reference baselines)**: `matchit` (~38.5 ns/match) vs `actix-router` (linear regex scan over dynamic routes: 12.7 ns static to ~7.5 us 404; nest scopes to shrink scans). Trap: both treat `:param` as literal text (use `{param}`).
 - **Middleware**: `axum::middleware::from_fn` costs ~90–240 ns + 2 allocs/layer (hand-written `Service` = 0 allocs; `Router::layer` adds route boxing). `ServiceBuilder` and tuple `.layer((...))` have identical runtime cost.
-- **Body layers**: upgrade `tower-http >= 0.6.1` for persistent 4 KiB decompression buffers. Never put SSE/multipart behind `CompressionLayer` (buffers until flush).
+- **Body layers**: upgrade `tower-http >= 0.6.1` for persistent 4 KiB decompression buffers. `tower-http >= 0.5.2` skips SSE (`text/event-stream`) compression by default; still exclude streaming/multipart bodies from `CompressionLayer` (buffers until flush) or verify on older versions.
 
 ## Pitfalls
 

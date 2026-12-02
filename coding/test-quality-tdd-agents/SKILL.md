@@ -59,7 +59,7 @@ Never delete, skip, or weaken an assertion to force green. If an authorized cont
 
 ## Capture Legacy Behavior
 
-Run the existing behavior, label captures `currently_does_<behavior>`, and flag suspicious output rather than silently normalizing it or calling it correct. Promotion into a requirement needs human judgment of intended behavior. For a characterization task, read [the capture procedure](references/characterization.md).
+Run the existing behavior, label captures as observed behavior (e.g. `currently_does_<behavior>`, or match the repo's test naming style), and flag suspicious output rather than silently normalizing it or calling it correct. Promotion into a requirement needs human judgment of intended behavior. For a characterization task, read [the capture procedure](references/characterization.md).
 
 ## Check Properties When Justified
 

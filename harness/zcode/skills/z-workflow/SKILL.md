@@ -91,7 +91,11 @@ that bite) — the launcher plans from that catalogue.
    never for another area's phase.
 5. **Small areas, disjoint files.** Each area is one concrete task finished
    in one sitting. No two areas write the same file; a shared file belongs to
-   exactly one area, which also makes every dependent change to it.
+   exactly one area, which also makes every dependent change to it. If an area
+   discovers a late shared-file dependency, do NOT violate single-writer
+   ownership: stop editing the shared file, report the exact required change in
+   `blockers`, and let the coordinator or owning area apply it after the
+   fan-out.
 6. **No git machinery.** No worktrees, no branches, no commits, no pushes.
    Areas edit the current checkout directly; the deliverable is the changed
    files.

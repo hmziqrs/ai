@@ -1,6 +1,6 @@
 # String types — layout zoo, timings, allocation census
 
-## Layout Zoo (64-bit)
+## Layout Zoo (64-bit; varies by `rustc` & crate version)
 
 | Type | Handle | `Option<T>` | Inline cap | Clone (1–64 B) | Notes |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@
 - `[192..=215]` = inline length `0..=23`; `216` = heap (7-byte packed capacity); `217` = `&'static str` (`const_new` = 0 allocs).
 - `From<String>` reuses the `String` heap buffer when `len > 24`, or inlines when `len <= 24`.
 
-## Rosetta-rs Timings (1–64 B)
+## Rosetta-rs Timings (1–64 B; target-, `rustc`-, allocator-, and crate-version-dependent)
 
 | Operation | `String` | `CompactString` (inline / heap) | `EcoString` (inline / heap) | `SmartString` (inline / heap) |
 |---|---|---|---|---|

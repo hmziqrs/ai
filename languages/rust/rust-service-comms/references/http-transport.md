@@ -29,8 +29,8 @@
 
 ## 4. HTTP/1.1 vs HTTP/2 vs HTTP/3 & `writev`
 
-- **LAN/loopback**: h1 + keep-alive often beats h2; always ensure `TCP_NODELAY` is enabled (missing it caused 41 ms vs 0.14 ms regressions).
-- **h3/QUIC**: wins 0-RTT/TTFB (~12% faster TTFB in Cloudflare tests), but bulk transfers/page loads can trail h2 slightly. QUIC benchmark gaps (e.g. `quinn` vs `quiche`) mostly reflect I/O loop GSO/batching and PMTUD, not protocol limits.
+- **LAN/loopback (workload-dependent baseline)**: h1 + keep-alive often beats h2; always ensure `TCP_NODELAY` is enabled (missing it caused 41 ms vs 0.14 ms regressions in reported benches—measure on your path).
+- **h3/QUIC**: wins 0-RTT/TTFB (~12% faster TTFB in Cloudflare tests, workload-dependent), but bulk transfers/page loads can trail h2 slightly. QUIC benchmark gaps (e.g. `quinn` vs `quiche`) mostly reflect I/O loop GSO/batching and PMTUD, not protocol limits.
 - **Vectored writes**: `hyper` h1 reads straight into `BytesMut` spare capacity (`chunk_mut` + `ReadBuf::uninit` + `advance_mut`) and gathers up to `MAX_WRITEV_BUFS = 64` `IoSlice`s per `poll_write_vectored` (unless pipelining, which flattens). Coalescing small buffers into one `writev` cuts syscall overhead when syscalls dominate (up to ~7x on `/dev/null`, ~0.7–1.35x on live sockets where reader scheduling dominates).
 
 ## 5. High-BDP & Header-Heavy Checklist

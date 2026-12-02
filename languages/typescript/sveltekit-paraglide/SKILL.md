@@ -12,7 +12,7 @@ Paraglide JS (`@inlang/paraglide-js`) compiles JSON messages into tree-shakable,
 
 ## Setup
 
-- **Svelte CLI**: `npx sv add paraglide="languageTags:en,es+demo:no"`. Afterward: (1) run `npm i -D @inlang/paraglide-js@latest` (`sv` pins `^2.18.2`), and (2) add `strategy: ['url', 'cookie', 'baseLocale']` to `paraglideVitePlugin` if using localized URLs.
+- **Svelte CLI**: `npx sv add paraglide="languageTags:en,es+demo:no"`. Afterward: (1) run `npm i -D @inlang/paraglide-js@latest` (in case `sv` pins an older version), and (2) add `strategy: ['url', 'cookie', 'baseLocale']` to `paraglideVitePlugin` if using localized URLs.
 - **Manual**: `npx @inlang/paraglide-js@latest init --outdir ./src/lib/paraglide --yes`, then wire `app.html` and hooks below.
 
 `project.inlang/settings.json` requires `baseLocale`, `locales`, `modules` (`@inlang/plugin-message-format@4` and `@inlang/plugin-m-function-matcher@2`), and `plugin.inlang.messageFormat.pathPattern` (`"./messages/{locale}.json"`). Message files (`messages/en.json`) are strict JSON (`{ "greeting": "Hello {name}!" }`, no comments).
@@ -90,3 +90,4 @@ deLocalizeHref('/de/about');         // "/about"
 - **Never commit/edit `outdir`**: keep `messages/*.json` and `project.inlang/settings.json` in git; `outdir` emits `.gitignore` and is overwritten on compile.
 - **Server `"No locale found"`**: calling `m.*` outside a hook, `load`, or middleware callback fails; keep `AsyncLocalStorage` enabled.
 - **`svelte-check` `Cannot find name 'async_hooks'`**: run `npm i -D @types/node` (do not set `"types": ["node"]` in `tsconfig.json` on Kit 3, or `$app/types` breaks).
+- **Dev/test vs production builds**: Vite compiler output and virtual-module behavior can differ between dev/test and production builds; verify locale routing and message compilation with a production build.

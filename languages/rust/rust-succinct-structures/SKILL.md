@@ -59,11 +59,11 @@ bm.optimize();
 | 1M in 2^24 (5.8%) | **1.1–1.2 ms** | 14.8–14.9 ms | 22.4–23.7 ms | 8.3–9.3 ms |
 | 6.36M in 2^24 (38%) | **0.18–0.21 ms** | 99–104 ms | 396–419 ms | 119–148 ms |
 
-Roaring passes sorted-`Vec` merge between 0.002% and 0.023%, and `foldhash` `HashSet` between 0.023% and 0.6%. Point lookups flip at 4,096 values per 65,536-chunk (6.25%, where array containers become bitmaps).
+Roaring passes sorted-`Vec` merge between 0.002% and 0.023%, and `foldhash` `HashSet` between 0.023% and 0.6%. Point lookups flip at 4,096 values per 65,536-chunk (6.25%, where array containers become bitmaps). These crossovers are for **uniform-random** `u32` keys; clustered IDs and RLE run compression shift break-evens significantly—always benchmark on your real key distribution.
 
 ## Crate Map & Layout Pattern
 
-- **Bitmaps**: `roaring`, `croaring` (C bindings). Call `optimize()` after bulk-inserting clustered runs (converts 8 KiB bitmaps into RLE run containers), or use `insert_range()`.
+- **Bitmaps**: `roaring`, `croaring` (C bindings). Call `RoaringBitmap::optimize()` (not `run_optimize()`, which does not exist in `roaring`) after bulk-inserting clustered runs (converts 8 KiB bitmaps into RLE run containers), or use `insert_range()`.
 - **Rank/select & Elias-Fano**: `sucds` (safe API: `Rank9Sel`, `DArray`, `SArray`), `vers-vecs` (pred/succ, x86 BMI2), `sux` (monotone MPHFs).
 - **MPHFs**: `ph` (runtime: `FMPH` 2.81, `FMPHGO` 2.21, `PHast` 1.93 bits/key), `phf` (compile-time CHD / `ptrhash`, stores keys & checks non-members).
 - **Tries / Spatial / Text**: `artmap` (concurrent ART, beta), `art` (pre-release), `lindel` (Hilbert+Morton), `morton-encoding`, `fm-index`.

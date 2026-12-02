@@ -11,22 +11,27 @@ For live spec lookups, delta checks (`get_changes`), or MCP-driven audit plannin
 
 ## The bar
 
-- **Required (36)** — platform contract breaks without it; lead fixes with these.
-- **Recommended (87)** — modern consumer site standard; add for deeper audits.
-- **Optional (48)** — context-dependent; apply only when triggered.
-- **Avoid (6)** — outdated or harmful; always check, presence is the finding.
+The spec covers **177 topics** (36 Required / 87 Recommended / 48 Optional / 6 Avoid), which decompose into **709 deduplicated numbered check IDs** across the 10 per-category references (many topics expand into multiple verifiable checks):
 
-Never silently upgrade a `recommended` item to `required` in severity or wording.
+- **Required (36 topics)** — platform contract breaks without it; lead fixes with these.
+- **Recommended (87 topics)** — modern consumer site standard; add for deeper audits.
+- **Optional (48 topics)** — context-dependent; apply only when triggered.
+- **Avoid (6 topics)** — outdated or harmful; always check, presence is the finding.
+
+Never silently upgrade a `recommended` or contextual item to `required` in severity or wording.
 
 ## Audit workflow
 
 1. **Confirm target.** Consumer-facing public site only; lock the canonical HTTPS origin (`AR-42`) before sampling.
-2. **Plan.** If `specification-website` MCP is reachable, pull `audit_url` and `get_checklist` (`required`, plus `recommended` for deep audits) and check `get_changes`; otherwise walk `references/<category>.md` in order.
-3. **Sample.** Record in the report: homepage, one page per major template, one page per locale (if multilingual), sitewide probes (`robots.txt`, sitemap, `/.well-known/`), a real 404 URL, one redirect chain, and host DNS/TLS.
-4. **Verify.** Run each entry's verification command; record one finding per failed check with its entry ID.
-5. **Respect conditions & deduplicate.** Mark unmet conditional blocks `not-applicable`. Audit each overlap-map row once, file one finding under the active category, and cross-reference the other IDs.
+2. **Preflight exclusions.** Enumerate and exclude logout, delete, checkout, webhook, and other state-changing URLs upfront before any probing.
+3. **Plan.** If `specification-website` MCP is reachable, pull `audit_url` and `get_checklist` (`required`, plus `recommended` for deep audits) and check `get_changes`; otherwise walk `references/<category>.md` in order.
+4. **Sample.** Record in the report: homepage, one page per major template, one page per locale (if multilingual), sitewide probes (`robots.txt`, sitemap, `/.well-known/`), a real 404 URL, one redirect chain, and host DNS/TLS.
+5. **Verify.** Run each entry's verification command; record one finding per failed check with its entry ID.
+6. **Respect conditions & deduplicate.** Mark unmet conditional blocks `not-applicable`. Audit each overlap-map row once, file one finding under the active category, and cross-reference the other IDs.
 
 ## Severity model
+
+Apply severity in site context rather than blindly escalating optional or contextual items into launch blockers:
 
 - **high** — platform breakage, user exclusion, or security/legal exposure: missing document floor, WCAG A/AA failures, unsafe transport/sessions/CSP, consent violations, broken search visibility, Core Web Vitals failing p75. Maps to missing Required or active harmful Avoid items.
 - **medium** — works, but loses reach, trust, speed, or compliance quality: canonical/sitemap hygiene, extra security headers, caching/compression, agent-readiness surfaces, GPC, localised metadata. Maps to Recommended, plus dead-weight Avoid items (`X-XSS-Protection`, HTTP/1.1 sprites/domain sharding).

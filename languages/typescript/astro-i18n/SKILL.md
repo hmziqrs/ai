@@ -79,7 +79,7 @@ export const onRequest = sequence(
 );
 ```
 
-- **Astro 7 `src/fetch.ts` / `astro/hono`**: `src/fetch.ts` replaces the built-in pipeline, so i18n post-processing runs only if you call `astro()` from `astro/fetch` or end with `return i18n(state, response)`. With `astro/hono`, mount `i18n()` **before** `pages()` (mounting after skips i18n and serves unprefixed routes at 200).
+- **Astro 7 `src/fetch.ts` / `astro/hono`**: `src/fetch.ts` replaces the built-in pipeline, so i18n post-processing runs only if you call `astro()` from `astro/fetch` or end with `return i18n(state, response)`. With `astro/hono`, Astro's published Hono example mounts `pages()` before `i18n()`, though adapter middleware ordering varies by version—verify against your installed Astro/Hono adapter with `curl -i` on unprefixed and fallback routes.
 - **SEO / `hreflang`**: emit bidirectional `<link rel="alternate" hreflang="...">` for every locale (including self) + `x-default` using fully-qualified URLs (`<origin>/de/about`, not `/de/about`). With Paraglide's `generateStaticLocalizedUrls()`, pass your production origin (it defaults to `localhost`). Avoid `Accept-Language` auto-redirects; Googlebot crawls without that header.
 
 ## Pitfalls
@@ -87,5 +87,5 @@ export const onRequest = sequence(
 - **`prefixDefaultLocale: true`**: unprefixed routes 404 even with `fallback`; set `redirectToDefaultLocale: true` + `src/pages/index.astro` to redirect `/`.
 - **v5 -> v6 upgrade**: `redirectToDefaultLocale` changed default from `true` to `false`; set both flags explicitly.
 - **Custom path vs code**: folders use `path`, `astro:i18n` helpers take `code`; `getAbsoluteLocaleUrl()` silently returns a relative path if `site` is unset.
-- **On-demand SSR fallback bug (Astro 6.0–7.4.5)**: fallback routes on on-demand pages can return `302` with page body and no `Location` header; verify production builds with `curl -i` (prerendered pages unaffected).
+- **On-demand SSR fallback bug (observed on affected Astro 6/7 releases)**: fallback routes on on-demand pages can return `302` with page body and no `Location` header; verify production builds with `curl -i` (prerendered pages unaffected).
 - **Paraglide v3**: removed `additionalFiles` and `experimentalMiddlewareLocaleSplitting`; defaults to `outputStructure: "virtual-modules"` (use `"message-modules"` for standalone Node scripts).
