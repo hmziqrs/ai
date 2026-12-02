@@ -20,7 +20,7 @@ Use this skill only when no existing crate covers the operation (`rust-simd-crat
 ## Workflow spine
 1. **Baseline**: keep a scalar reference forever as the parity oracle; benchmark release builds only (`criterion`).
 2. **Inspect**: `cargo asm --lib <fn> --rust` for `vaddps`/`vmulps`/`vfmadd` (x86) or `fadd.4s`/`fmla` (aarch64). LLVM vectorizes at `opt-level` 2 and 3 only.
-3. **Diagnose**: `-C remark=loop-vectorize -C debuginfo=1` with `lto = false` (enabled LTO suppresses LLVM loop-vectorize remarks; with `lto = false`, remarks emit even across multiple CGUs). Read the asm, not just remarks (`f32` dots often vectorize muls while keeping adds scalar).
+3. **Diagnose**: use `-C remark=loop-vectorize -C debuginfo=1` with `lto = "off"` for the diagnostic build. Cargo's `lto = false` still permits local ThinLTO across codegen units, which can suppress these remarks. Inspect the assembly too (`f32` dots often vectorize muls while keeping adds scalar).
 4. **Climb the ladder** (below), re-benchmarking each rung.
 5. **Verify**: parity-test non-multiple lengths + edge floats (`0.0`, `-0.0`, `MIN/MAX`, `INFINITY`, `NaN`); verify vector instructions in the shipping artifact (grep `cargo asm` in CI).
 
@@ -28,7 +28,7 @@ Use this skill only when no existing crate covers the operation (`rust-simd-crat
 # Inspection commands
 cargo asm --lib kern_sum --rust --intel --mca
 RUSTFLAGS='-C remark=loop-vectorize -C debuginfo=1' \
-  CARGO_PROFILE_RELEASE_LTO=false cargo build --release
+  CARGO_PROFILE_RELEASE_LTO=off cargo build --release
 ```
 
 ## The intervention ladder

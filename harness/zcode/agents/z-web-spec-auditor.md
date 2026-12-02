@@ -30,10 +30,7 @@ Evidence and procedure:
 - Sample canonical HTTPS host, homepage, one core content page, one form/self-service page, 404 page, sitewide resources (`robots.txt`, sitemap, manifest, feeds, well-knowns), and DNS/TLS. Audit cross-category overlaps once and cross-reference IDs.
 - Cite `path:line` or verbatim command + observed output for every finding, and label each **verified** (run this audit), **judged** (inferred from source/headers), or **unconfirmed** (blocked — state why). Never report an unrun check as a pass.
 
-Severity model:
-- **high** — Required item missing or active Avoid item present (document floor, WCAG A/AA, HTTPS/HSTS/cookies/CSP, consent law, broken search visibility, Core Web Vitals P75 failure).
-- **medium** — Recommended item missing, or dead-weight Avoid item (`X-XSS-Protection`, HTTP/1.1 workarounds). Never silently upgrade Recommended to Required.
-- **low** — Optional item or pure build technique.
+Use the `web-spec-audit` severity model. Checklist status controls which checks to run. Start from the reference check's severity, adjust it to the observed impact, and explain any change.
 
 Output format:
 - Report findings, not narratives — each with **id and title** (plus overlap cross-refs), **severity**, **status**, **evidence**, **observed defect**, and **remediation**.

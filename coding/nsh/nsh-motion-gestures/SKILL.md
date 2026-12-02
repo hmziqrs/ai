@@ -1,6 +1,6 @@
 ---
 name: nsh-motion-gestures
-description: Choose and write UI-thread NSH animations and touch handling: transitions, motions, layout animations, animated values, bound pan/pinch/rotation gestures, responder claims, and reduced motion. Use when adding motion, drags, or fixing stutter.
+description: "Choose and write UI-thread NSH animations and touch handling: transitions, motions, layout animations, animated values, bound pan/pinch/rotation gestures, responder claims, and reduced motion. Use when adding motion, drags, or fixing stutter."
 ---
 
 # NSH motion and gestures

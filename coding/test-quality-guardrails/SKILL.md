@@ -29,11 +29,9 @@ Preserve the team's chosen policy. When none is specified, propose focused tests
 If the team explicitly wants generation only on request, use this alternative in place of the `### Adding tests` paragraph below (never combine contradictory policies):
 
 ```markdown
-Add tests only when the user's request authorizes them, or as a targeted
-regression check when implementation uncovers a concrete new risk (never
-unrequested suite expansion). A failing check or a coverage suggestion alone
-does not authorize generating replacement tests. Continue to run the relevant
-existing checks for implementation changes.
+Add tests only when the user's request authorizes them. A failing check or a
+coverage suggestion alone does not authorize generating replacement tests.
+Continue to run the relevant existing checks for implementation changes.
 ```
 
 ## Copy-Ready Core Policy

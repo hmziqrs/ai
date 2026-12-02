@@ -1,6 +1,6 @@
 ---
 name: nsh-component-library
-description: Build and review app-owned styled NSH components on nsh/base and nsh_base: theme.json tokens, part styling, state styles, variants, and visual verification. Use when wrapping base controls, adding theme tokens, or debugging unstyled controls.
+description: "Build and review app-owned styled NSH components on nsh/base and nsh_base: theme.json tokens, part styling, state styles, variants, and visual verification. Use when wrapping base controls, adding theme tokens, or debugging unstyled controls."
 ---
 
 # NSH component library

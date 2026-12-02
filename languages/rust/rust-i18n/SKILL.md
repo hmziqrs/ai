@@ -1,6 +1,6 @@
 ---
 name: rust-i18n
-description: Localize Rust apps with the Longbridge rust-i18n crate, including GPUI / gpui-component apps: init, locale files, runtime switching, component-string overrides, and cargo i18n extraction. Not for date, number, or plural formatting.
+description: "Localize Rust apps with the Longbridge rust-i18n crate, including GPUI / gpui-component apps: init, locale files, runtime switching, component-string overrides, and cargo i18n extraction. Not for date, number, or plural formatting."
 ---
 
 # rust-i18n

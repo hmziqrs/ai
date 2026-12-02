@@ -1,6 +1,6 @@
 ---
 name: rust-service-comms
-description: Optimize Rust wire-stack performance: hyper/HTTP1/h2/h3 transport, tonic/connect-rust gRPC, prost/rust-protobuf/CBOR/msgpack/avro codecs, bytes::Bytes zero-copy discipline, and axum/tower-http router & middleware overhead.
+description: "Optimize Rust wire-stack performance: hyper/HTTP1/h2/h3 transport, tonic/connect-rust gRPC, prost/rust-protobuf/CBOR/msgpack/avro codecs, bytes::Bytes zero-copy discipline, and axum/tower-http router & middleware overhead."
 ---
 
 # Rust Service Comms

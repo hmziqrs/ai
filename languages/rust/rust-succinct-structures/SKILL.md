@@ -1,6 +1,6 @@
 ---
 name: rust-succinct-structures
-description: Choose compact and succinct Rust data structures when memory or set algebra dominates: roaring bitmaps vs bitsets vs HashSet, rank/select, Elias-Fano, static MPHFs (ph/phf), adaptive radix trees (ART), Morton/Hilbert spatial keys, and fm-index.
+description: "Choose compact and succinct Rust data structures when memory or set algebra dominates: roaring bitmaps vs bitsets vs HashSet, rank/select, Elias-Fano, static MPHFs (ph/phf), adaptive radix trees (ART), Morton/Hilbert spatial keys, and fm-index."
 ---
 
 # Succinct & Compact Data Structures

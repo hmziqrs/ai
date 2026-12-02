@@ -1,6 +1,6 @@
 ---
 name: nsh-testing
-description: Write fast, deterministic NSH tests with nsh test and nsh_testing: selectors, network and storage stubs, manual clocks, host simulation, real-platform targets, and CI. Use when adding or fixing NSH tests or deciding if a change needs a device.
+description: "Write fast, deterministic NSH tests with nsh test and nsh_testing: selectors, network and storage stubs, manual clocks, host simulation, real-platform targets, and CI. Use when adding or fixing NSH tests or deciding if a change needs a device."
 ---
 
 # NSH testing
@@ -72,8 +72,8 @@ app.wait_for("text:Buy milk").unwrap();
 `EngineConfig` mirrors `open`: `MemoryStorage::new(entries)`, `StubNetwork`, `viewport`, `environment`, `Clock::manual(time)`. Running `nsh test` in a Rust project runs `cargo test` then `*.test.tsx`.
 
 - **Real targets (`--target`):** `macos`, `linux` (`xvfb-run -a` if headless), `windows`, `gpui`, `web` (Chrome/Edge or `--browser <PATH>`), `ios`, `android`. On macOS use `--display 1` for main display. `app.screenshot(path)` only works with `--target`. `width`, `height`, and `host.handlers` fail on mobile targets with `ERR_NSH_TEST_UNSUPPORTED`—split platform-only tests into separate files.
-- **Exclude device-only tests from headless discovery:** Default `nsh test` discovers `*.test.tsx` (after `cargo test` in Rust projects). Place device/target-only tests outside `*.test.tsx` (e.g., `*.device.tsx` or a separate directory) and invoke them explicitly by path with `nsh test path/to/look.device.tsx --target <t>`.
-- **CI:** Run `nsh check`, `nsh build App.tsx` (grep for `warn` if strict), and `nsh test --junit test-results.xml`. Break code on purpose to verify every new test can fail.
+- **Exclude device-only tests from headless discovery:** Keep the `*.test.tsx` or `*.test.ts` suffix. Put device-only tests in a hidden directory such as `tests/.device/`, which root-level discovery skips. Run them by explicit path with `nsh test tests/.device/Look.test.tsx --target macos` (substitute your target). A normal subdirectory is still discovered, and an arbitrary suffix such as `*.device.tsx` can make NSH treat the file as an app entry.
+- **CI:** Run `nsh check`, `nsh build App.tsx` (grep for `warn` if strict), and `nsh test --junit test-results.xml` from the app root. Run device-only tests in a separate target job. Break code on purpose to verify every new test can fail.
 
 ## What Headless Proves vs Misses
 

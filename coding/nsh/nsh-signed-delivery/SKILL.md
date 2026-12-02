@@ -1,6 +1,6 @@
 ---
 name: nsh-signed-delivery
-description: Ship signed NSH packages (.nshpkg) to embedded hosts: root/release keys, nsh publish/verify/revoke, rollback protection, capability declarations, host grants, VM limits, and compatibility. Use when delivering OTA TSX screens or third-party mini apps.
+description: "Ship signed NSH packages (.nshpkg) to embedded hosts: root/release keys, nsh publish/verify/revoke, rollback protection, capability declarations, host grants, VM limits, and compatibility. Use when delivering OTA TSX screens or third-party mini apps."
 ---
 
 # NSH signed delivery

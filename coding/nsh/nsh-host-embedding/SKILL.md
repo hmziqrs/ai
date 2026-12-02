@@ -1,6 +1,6 @@
 ---
 name: nsh-host-embedding
-description: Embed NSH apps inside iOS, Android, macOS, Windows, Linux, GPUI, or web hosts: platform views, bundles, configure-then-load order, host.call/host.on channel, native components, and theme overrides. Use when integrating an NSH screen into a native app.
+description: "Embed NSH apps inside iOS, Android, macOS, Windows, Linux, GPUI, or web hosts: platform views, bundles, configure-then-load order, host.call/host.on channel, native components, and theme overrides. Use when integrating an NSH screen into a native app."
 ---
 
 # NSH host embedding

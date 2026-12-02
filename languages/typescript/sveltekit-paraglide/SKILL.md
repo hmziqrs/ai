@@ -1,6 +1,6 @@
 ---
 name: sveltekit-paraglide
-description: Localize SvelteKit apps with Paraglide JS (@inlang/paraglide-js v3/v2): setup via sv add or init, hooks and middleware wiring, messages and runtime APIs, locale strategies, and SSR, prerender, and reload pitfalls.
+description: "Localize SvelteKit apps with Paraglide JS (@inlang/paraglide-js v3/v2): setup via sv add or init, hooks and middleware wiring, messages and runtime APIs, locale strategies, and SSR, prerender, and reload pitfalls."
 ---
 
 # SvelteKit i18n with Paraglide JS

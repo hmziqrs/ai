@@ -1,6 +1,6 @@
 ---
 name: rust-embedded-storage
-description: Choose and tune embedded storage engines in Rust (fjall, redb, LMDB/heed, SQLite): B-tree vs LSM, per-write durability/fsync semantics, mmap vs pwrite, and LSM fanout/bloom/compression tuning. Not for service architecture or wire formats.
+description: "Choose and tune embedded storage engines in Rust (fjall, redb, LMDB/heed, SQLite): B-tree vs LSM, per-write durability/fsync semantics, mmap vs pwrite, and LSM fanout/bloom/compression tuning. Not for service architecture or wire formats."
 ---
 
 # Embedded Storage Engines

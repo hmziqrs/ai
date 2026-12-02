@@ -8,7 +8,7 @@ Limit captures to behavior relevant to the requested change:
 
 1. Run representative inputs against the current implementation.
 2. Record actual outputs, including surprising behavior.
-3. Name each pin `currently_does_<observed-behavior>`.
+3. Label each capture as observed behavior using the repository's test naming or description conventions. `currently_does_<behavior>` is one option.
 4. Keep observation distinct from approval in the test and handoff.
 5. Flag suspected bugs without fixing them during a preservation-only task.
 
@@ -26,7 +26,7 @@ Finish authorized capture and preservation work without imposing a new approval 
 
 ```text
 Capture the current behavior at the boundary changed by this task.
-Use observed execution for expectations and label captures currently_does_X.
+Use observed execution for expectations and label captures as observations in the repository's test style.
 Preserve behavior during the refactor; flag suspicious captures in the report.
 Do not promote an observation into a requirement without an intent decision.
 ```

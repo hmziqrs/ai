@@ -1,6 +1,6 @@
 ---
 name: rust-fast-architecture
-description: Architecture-level speed for Rust services: contention math, single-writer actors, group commit, sharding vs morsel-driven parallelism, Tokio LocalRuntime vs compio, Tokio tuning, zero-copy formats, and JIT rules. Not for wire tuning or storage engines.
+description: "Architecture-level speed for Rust services: contention math, single-writer actors, group commit, sharding vs morsel-driven parallelism, Tokio LocalRuntime vs compio, Tokio tuning, zero-copy formats, and JIT rules. Not for wire tuning or storage engines."
 ---
 
 # Rust Fast Architecture — service-level speed

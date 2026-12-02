@@ -11,14 +11,14 @@ Treat The Website Specification as a curated reference alongside primary standar
 
 ## The bar
 
-The spec covers **177 topics** (36 Required / 87 Recommended / 48 Optional / 6 Avoid), which decompose into **709 deduplicated numbered check IDs** across the 10 per-category references (many topics expand into multiple verifiable checks):
+The live specification groups its topics by status. The bundled references expand topics into individual checks. Use the live index when you need current topic counts.
 
-- **Required (36 topics)** — platform contract breaks without it; lead fixes with these.
-- **Recommended (87 topics)** — modern consumer site standard; add for deeper audits.
-- **Optional (48 topics)** — context-dependent; apply only when triggered.
-- **Avoid (6 topics)** — outdated or harmful; always check, presence is the finding.
+- **Required** — include applicable checks in the core audit.
+- **Recommended** — include in a broader audit or when relevant to the site.
+- **Optional** — check when the feature or its triggering condition applies.
+- **Avoid** — check for the presence of outdated or harmful practices.
 
-Never silently upgrade a `recommended` or contextual item to `required` in severity or wording.
+Keep the source's checklist classification when describing a finding.
 
 ## Audit workflow
 
@@ -31,11 +31,11 @@ Never silently upgrade a `recommended` or contextual item to `required` in sever
 
 ## Severity model
 
-Apply severity in site context rather than blindly escalating optional or contextual items into launch blockers:
+Checklist status determines audit coverage. Start from the reference check's severity and adjust it to the observed impact on this site. Explain any change. For example, missing `nosniff` on correctly typed public HTML without evidence of an exploitable MIME mismatch can remain medium (`S39`), while invalid TLS that blocks secure access is high.
 
-- **high** — platform breakage, user exclusion, or security/legal exposure: missing document floor, WCAG A/AA failures, unsafe transport/sessions/CSP, consent violations, broken search visibility, Core Web Vitals failing p75. Maps to missing Required or active harmful Avoid items.
-- **medium** — works, but loses reach, trust, speed, or compliance quality: canonical/sitemap hygiene, extra security headers, caching/compression, agent-readiness surfaces, GPC, localised metadata. Maps to Recommended, plus dead-weight Avoid items (`X-XSS-Protection`, HTTP/1.1 sprites/domain sharding).
-- **low** — context-dependent polish or emerging conventions (feed paging, WebSub, TDMRep, account-conditional well-knowns, optional manifest fields). Maps to Optional and build-technique Recommended items.
+- **high** — platform breakage, user exclusion, or material security or legal exposure.
+- **medium** — a measurable loss in reach, trust, speed, or protection while the affected surface remains usable.
+- **low** — limited impact, implementation polish, or an emerging convention.
 
 ## Cross-category overlaps
 
