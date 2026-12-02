@@ -20,13 +20,10 @@ ai/
 │   ├── code-comments/
 │   ├── test-quality-*/   the 3 test-quality skills, listed below
 │   └── nsh/              Native Shell (nsh.dev) skills, the 7 nsh-* skills listed below
-├── i18n/                 cross-harness skill category: internationalization
-│   ├── rust-i18n/
-│   ├── sveltekit-paraglide/
-│   ├── flutter-slang/
-│   └── astro-i18n/
 ├── languages/            cross-harness skill category: language ecosystems
-│   └── rust/             Rust performance (the 5 rust-* skills, listed below)
+│   ├── rust/             Rust performance (the 5 rust-* skills) and rust-i18n
+│   ├── dart/             flutter-slang
+│   └── typescript/       sveltekit-paraglide, astro-i18n
 ├── product/              cross-harness skill category: product definition
 │   ├── prd-authoring/
 │   └── site-recon/
@@ -111,10 +108,10 @@ Every category skill installs for every harness:
 - **nsh-testing** (`coding/nsh/nsh-testing/`): `nsh test` and `nsh_testing`: what a headless pass proves, selectors, network and storage stubs, manual clocks, playing the host app, real-platform runs and CI. Per-project niche: installed by `z-project-init` into NSH projects.
 - **nsh-host-embedding** (`coding/nsh/nsh-host-embedding/`): embedding NSH in iOS, Android, macOS, GPUI and web hosts: bundles, the configure-then-load order, the two-way host channel, native components, theme overrides and limits. Per-project niche: installed by `z-project-init` into NSH projects.
 - **nsh-signed-delivery** (`coding/nsh/nsh-signed-delivery/`): signed `.nshpkg` delivery: root and release keys, publish, verify, revocation, rollback protection, capabilities, host grants, VM limits and the compatibility promise. Per-project niche: installed by `z-project-init` into NSH projects.
-- **rust-i18n** (`i18n/rust-i18n/`): Longbridge `rust-i18n` for Rust/GPUI desktop localization — `i18n!`/`t!`, YAML/JSON/TOML locale files, runtime `set_locale`, `gpui-component` string overrides via `rust_i18n::extend!`, and `cargo i18n` extraction.
-- **sveltekit-paraglide** (`i18n/sveltekit-paraglide/`): Paraglide JS v3 (with v2 differences) for SvelteKit — Vite plugin, `messages/<locale>.json`, `m.*` runtime, `paraglideMiddleware` and reroute wiring, locale strategies, and SSR/prerender pitfalls.
-- **flutter-slang** (`i18n/flutter-slang/`): slang v4 for Flutter — `slang.yaml`/`build.yaml`, JSON sources compiled to typed Dart, `context.t`, `LocaleSettings` switching and persistence, drift checks, with the official gen-l10n/ARB alternative.
-- **astro-i18n** (`i18n/astro-i18n/`): Astro's built-in i18n routing — `i18n` config, `astro:i18n` helpers, per-locale content collections, the UI-string dictionary recipe, and when to add Paraglide JS.
+- **rust-i18n** (`languages/rust/rust-i18n/`): Longbridge `rust-i18n` for Rust/GPUI desktop localization — `i18n!`/`t!`, YAML/JSON/TOML locale files, runtime `set_locale`, `gpui-component` string overrides via `rust_i18n::extend!`, and `cargo i18n` extraction.
+- **sveltekit-paraglide** (`languages/typescript/sveltekit-paraglide/`): Paraglide JS v3 (with v2 differences) for SvelteKit — Vite plugin, `messages/<locale>.json`, `m.*` runtime, `paraglideMiddleware` and reroute wiring, locale strategies, and SSR/prerender pitfalls.
+- **flutter-slang** (`languages/dart/flutter-slang/`): slang v4 for Flutter — `slang.yaml`/`build.yaml`, JSON sources compiled to typed Dart, `context.t`, `LocaleSettings` switching and persistence, drift checks, with the official gen-l10n/ARB alternative.
+- **astro-i18n** (`languages/typescript/astro-i18n/`): Astro's built-in i18n routing — `i18n` config, `astro:i18n` helpers, per-locale content collections, the UI-string dictionary recipe, and when to add Paraglide JS.
 - **rust-superopt** (`languages/rust/rust-superopt/`): entry point for "make this Rust faster" — benchmarks-first triage across compute vs memory vs lock vs IO (Amdahl), release-profile hygiene, measurement discipline, and per-platform release flags, type and container costs, and codegen-inspection/PGO/BOLT tooling; routes to the other eight rust skills.
 - **rust-simd-crates** (`languages/rust/rust-simd-crates/`): adopt an existing SIMD-accelerated crate (JSON, hashing, compression, UTF-8 validation, base64/hex, CRC, FFT/BLAS, crypto, image codecs, search) instead of hand-writing kernels — crate selection, runtime-vs-compile-time dispatch caveats, feature-flag swaps, and the serde_json → simd-json/sonic-rs migration.
 - **rust-simd-kernels** (`languages/rust/rust-simd-kernels/`): write, port, and debug hand-written SIMD/vector kernels when crates and the autovectorizer are not enough — std::simd / core::simd / wide / pulp, C-intrinsic ports, `#[target_feature]` and runtime dispatch, codegen verification via cargo-show-asm / llvm-mca / LLVM remarks, hardware instruction costs, and real-time audio DSP.

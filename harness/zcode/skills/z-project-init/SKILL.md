@@ -178,7 +178,7 @@ routing to resolve required dependencies and compatible versions.
   `gpui` dependency still selects the GPUI row and the same skills.
 
 Bundled skills live in active top-level category directories (for example
-`languages/rust/`, `i18n/`, `product/`, `testing/`, `web-spec/`, `copy/`,
+`languages/`, `product/`, `testing/`, `web-spec/`, `copy/`,
 and `coding/`). Discover active `SKILL.md` folders in these categories and
 new categories, including nested groups, excluding `harness/`, `research/`,
 `archive/`, and known retired material before traversal. No category

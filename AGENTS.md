@@ -41,7 +41,7 @@ active skills.
 harness/zcode/               ZCode kit (the only harness kit)
   agents/<name>.md             ZCode sub-agent definitions (core, launcher, z-* specialists)
   skills/<name>/SKILL.md       ZCode-specific skills (z-workflow, z-project-init)
-<category>/[<group>/]<skill>/SKILL.md  cross-harness skill categories (copy/, coding/, i18n/, languages/rust/, product/, testing/, web-spec/): plain SKILL.md skills, optionally grouped
+<category>/[<group>/]<skill>/SKILL.md  cross-harness skill categories (copy/, coding/, languages/, product/, testing/, web-spec/): plain SKILL.md skills, optionally grouped
 research/                    source reports and historical material; restricted above, never installed
 archive/                     retired workflow family and tooling; restricted above, never installed
 install.md                   ZCode-kit + categories install procedure

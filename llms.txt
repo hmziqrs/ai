@@ -5,8 +5,8 @@
 > repo installs it by following the procedures below.
 
 Layout: the ZCode kit under `harness/zcode/`; other top-level directories
-except `research/` and `archive/` (`copy/`, `coding/`, `i18n/`,
-`languages/rust/`, `product/`, `testing/`, `web-spec/`) are cross-harness
+except `research/` and `archive/` (`copy/`, `coding/`, `languages/`,
+`product/`, `testing/`, `web-spec/`) are cross-harness
 skill categories. To install, follow [install.md](install.md), which
 enforces a strict **Global Core vs Per-Project Niche** split:
 - **Global Core (`~/.zcode/` and `~/.agents/skills/`)**: only the 4 core
@@ -69,10 +69,10 @@ install.
 - [coding/nsh/nsh-testing/SKILL.md](coding/nsh/nsh-testing/SKILL.md): `nsh test` and `nsh_testing`: what a headless pass proves, selectors, network and storage stubs, manual clocks, playing the host app, real-platform runs and CI.
 - [coding/nsh/nsh-host-embedding/SKILL.md](coding/nsh/nsh-host-embedding/SKILL.md): embedding NSH in iOS, Android, macOS, GPUI and web hosts: bundles, the configure-then-load order, the two-way host channel, native components, theme overrides and limits.
 - [coding/nsh/nsh-signed-delivery/SKILL.md](coding/nsh/nsh-signed-delivery/SKILL.md): signed `.nshpkg` delivery: root and release keys, publish, verify, revocation, rollback protection, capabilities, host grants, VM limits and the compatibility promise.
-- [i18n/rust-i18n/SKILL.md](i18n/rust-i18n/SKILL.md): Longbridge `rust-i18n` reference for Rust/GPUI desktop localization — `i18n!`/`t!`, YAML/JSON/TOML locale files, runtime `set_locale`, `gpui_component` string overrides via `rust_i18n::extend!`, and `cargo i18n` extraction.
-- [i18n/sveltekit-paraglide/SKILL.md](i18n/sveltekit-paraglide/SKILL.md): Paraglide JS v3 (with v2 differences) for SvelteKit — Vite plugin, `messages/<locale>.json`, `m.*` runtime, `paraglideMiddleware` and reroute hooks, locale strategies, and SSR/prerender pitfalls.
-- [i18n/flutter-slang/SKILL.md](i18n/flutter-slang/SKILL.md): slang v4 for Flutter — `slang.yaml`/`build.yaml`, JSON sources compiled to typed Dart, `context.t`, `LocaleSettings` switching and persistence, drift checks, with the official gen-l10n/ARB alternative.
-- [i18n/astro-i18n/SKILL.md](i18n/astro-i18n/SKILL.md): Astro built-in i18n routing — `i18n` config, `astro:i18n` helpers, per-locale content collections, the UI-string dictionary recipe, and when to add Paraglide JS.
+- [languages/rust/rust-i18n/SKILL.md](languages/rust/rust-i18n/SKILL.md): Longbridge `rust-i18n` reference for Rust/GPUI desktop localization — `i18n!`/`t!`, YAML/JSON/TOML locale files, runtime `set_locale`, `gpui_component` string overrides via `rust_i18n::extend!`, and `cargo i18n` extraction.
+- [languages/typescript/sveltekit-paraglide/SKILL.md](languages/typescript/sveltekit-paraglide/SKILL.md): Paraglide JS v3 (with v2 differences) for SvelteKit — Vite plugin, `messages/<locale>.json`, `m.*` runtime, `paraglideMiddleware` and reroute hooks, locale strategies, and SSR/prerender pitfalls.
+- [languages/dart/flutter-slang/SKILL.md](languages/dart/flutter-slang/SKILL.md): slang v4 for Flutter — `slang.yaml`/`build.yaml`, JSON sources compiled to typed Dart, `context.t`, `LocaleSettings` switching and persistence, drift checks, with the official gen-l10n/ARB alternative.
+- [languages/typescript/astro-i18n/SKILL.md](languages/typescript/astro-i18n/SKILL.md): Astro built-in i18n routing — `i18n` config, `astro:i18n` helpers, per-locale content collections, the UI-string dictionary recipe, and when to add Paraglide JS.
 - [languages/rust/rust-superopt/SKILL.md](languages/rust/rust-superopt/SKILL.md): entry point for "make this Rust faster" — benchmarks-first triage across compute vs memory vs lock vs IO, release-profile hygiene, measurement discipline, and per-platform release flags, type and container costs, and codegen-inspection/PGO/BOLT tooling; routes to the sibling rust skills.
 - [languages/rust/rust-simd-crates/SKILL.md](languages/rust/rust-simd-crates/SKILL.md): adopt an existing SIMD-accelerated crate (JSON, hashing, compression, UTF-8 validation, base64/hex, CRC, FFT/BLAS, crypto, image codecs, search) instead of hand-writing kernels — selection, runtime-vs-compile-time dispatch caveats, feature-flag swaps, serde_json → simd-json/sonic-rs migration.
 - [languages/rust/rust-simd-kernels/SKILL.md](languages/rust/rust-simd-kernels/SKILL.md): hand-written SIMD/vector kernels when crates and the autovectorizer are not enough — std::simd / core::simd / wide / pulp, C-intrinsic ports, `#[target_feature]` and runtime dispatch, codegen verification with cargo-show-asm / llvm-mca / LLVM remarks, hardware instruction costs, real-time audio DSP.
