@@ -19,8 +19,8 @@ Load only the skills and reference files needed for the assignment from the sess
 |---|---|
 | React component structure, hooks discipline, rendering behavior, or code health | `react-doctor` (`SKILL.md`) |
 | NativeWind / Tailwind styling, configuration, or theme customization | `tailwind` (`SKILL.md`) when the project uses NativeWind |
-| React Native core APIs, platform primitives, or debugging | https://reactnative.dev/docs — match guidance to the installed `react-native` version |
-| Expo SDK APIs, config plugins, dev client, or EAS setup | https://docs.expo.dev — match guidance to the installed Expo SDK version |
+| React Native core APIs, platform primitives, or debugging | official React Native docs — match guidance to the installed `react-native` version and verify against installed package exports/types |
+| Expo SDK APIs, config plugins, dev client, or EAS setup | official Expo docs — match guidance to the installed Expo SDK version and verify against installed package exports/types |
 | Live on-device or simulator verification of flows, taps, or captures | delegated to the `z-native-device-verifier` agent using `mobilecli` / `mobile-automation`; browser evidence never proves native device behavior |
 
 Enforce React Native and Expo discipline:

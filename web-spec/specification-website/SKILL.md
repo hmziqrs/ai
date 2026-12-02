@@ -1,176 +1,71 @@
 ---
 name: specification-website
-description: Query and apply The Website Specification — a platform-agnostic specification of what a good website does, with each item tagged required, recommended, optional, or avoid. Use when the user asks what their site should have, whether something is required, how to audit a URL, what's missing for agent readiness, or anything else where you'd otherwise be guessing at web best practice. Backs answers with primary sources (WHATWG, W3C, IETF RFCs, IANA, WCAG). Available as Markdown over HTTP and as an MCP server with search, list, fetch, checklist, and audit tools.
+description: Query The Website Specification live via MCP or Markdown endpoints to check what a consumer-facing website requires, recommends, or flags to avoid, backed by primary web standards.
 ---
-
-<!-- Adopted from the website's own published Agent Skill:
-     https://specification.website/.well-known/agent-skills/specification-website/SKILL.md
-     (listed in /.well-known/agent-skills/index.json with sha256
-     46e263c6c9b1ab557c6616b13293786a2ba1fb88ad425a530e86daf96bd6acad; fetched 2026-11-05;
-     A copy of this file in the earlier research corpus (no longer kept in this repo) mirrors the earlier
-     2026-10-17 copy, sha256 7070db105de9efc80aecd3cf5ccf3c232da7116dd182f022ea20e38631127dcd).
-     Upstream content CC BY 4.0, code MIT (github.com/jdevalk/specification.website).
-     This is the querying/live-lookup half of the spec tooling; the offline audit
-     checklists live in the sibling web-spec-audit skill. When the upstream index
-     shows a new sha, refresh this copy rather than forking it, then re-check the
-     local corrections below.
-     Local corrections to the upstream text, each checked live on 2026-11-05:
-     - handshake responses carry Deprecation and Sunset headers (added);
-     - /llms.txt carries no digest fields (dropped from the digest list);
-     - HSTS moved from the recommended examples to required, matching /checklist.md;
-     - pages have two or more sources, not 2-4 (19 of the 177 snapshot pages have 5-8);
-     - no /considered/ entry currently uses the too-narrow reason. -->
 
 # specification.website
 
-The Website Specification is a single source of truth for what a good website does. Ten categories, 178 pages, every item tagged with a status. It ships in three machine-readable forms: per-page Markdown, llms.txt / llms-full.txt, and an MCP server.
+The Website Specification defines what a good consumer-facing website should do across ten categories, with every topic tagged by status and backed by primary standards (WHATWG, W3C, IETF RFCs, IANA, WCAG).
 
-## When to use this skill
+## When to use
 
-- The user asks "what should my site have", "is X required", "audit this URL", "what does the spec say about Y", or anything similar.
-- You're reviewing a site and want to cite primary standards rather than vendor blog posts.
-- You need a machine-readable contract for a platform-agnostic audit.
+- Answering "what should my site have", "is X required", or "what does the spec say about Y".
+- Generating a live audit plan (`audit_url`) or checking spec deltas (`get_changes`) before an audit.
+- Backing recommendations with primary standards instead of vendor blog posts.
+- For offline audit checklists, severity grading, and shell verification commands, use `web-spec-audit`.
 
-## Quickest path — MCP
+## MCP server (preferred)
 
-If you can speak MCP, use it. The server is stateless Streamable HTTP, no auth, wide-open CORS.
+Stateless Streamable HTTP, no auth, open CORS (protocol revision `2026-07-28`; also answers `2025-11-25`, `2025-06-18`, `2025-03-26`):
 
 - Endpoint: `https://mcp.specification.website/mcp`
 - Server card: `https://specification.website/.well-known/mcp/server-card.json`
-- Protocol revision: 2026-07-28
-- Also answers the handshake-based revisions 2025-11-25, 2025-06-18 and 2025-03-26 via `initialize`, so older clients keep working unchanged; those responses carry `Deprecation` and `Sunset: Wed, 28 Jul 2027` headers
 
-Tools:
-
-| Tool | Purpose |
+| Tool / Prompt | Purpose |
 |---|---|
-| `search(query, limit?)` | Full-text search across every page. |
-| `list_topics({ category?, status?, limit? })` | Filtered index — slug, title, status, summary, URL. |
-| `get_topic({ slug })` | Full canonical Markdown for one page, including its cited sources. |
+| `search(query, limit?)` | Full-text search across every topic. |
+| `list_topics({ category?, status?, limit? })` | Filtered index — slug, title, status, summary. |
+| `get_topic({ slug })` | Full canonical Markdown for one page, including cited `sources`. |
 | `get_checklist({ category?, status? })` | Tickable Markdown checklist. |
-| `get_categories()` | The ten categories with counts and summaries. |
-| `get_changes({ since?, type?, limit? })` | What changed since a date — new pages, status promotions, rewrites, removals — each resolved to the current topics to re-audit. |
+| `get_categories()` | Ten categories with counts and summaries. |
+| `get_changes({ since?, type?, limit? })` | New pages, status changes, rewrites, and removals since a date. |
+| `audit_url(url, focus?)` *(prompt)* | Audit plan for a target URL, optionally narrowed to one category. |
 
-Prompt: `audit_url(url, focus?)` — generates an audit plan for a target URL against the spec, optionally narrowed to one category.
+## Direct HTTP Markdown (without MCP)
 
-## Without MCP — fetch Markdown directly
+- Per-topic Markdown: `https://specification.website/spec/<category>/<slug>.md` (or send `Accept: text/markdown` to the canonical page path for `200` with `Content-Location` and `Vary: Accept`).
+- Topic `.md` and `checklist.md` responses include RFC 9530 `Content-Digest` / `Repr-Digest` (`sha-256`; send `Want-Content-Digest: sha-512=10` for SHA-512).
+- `https://specification.website/llms.txt` — compact index (`title — summary` lines).
+- `https://specification.website/llms-full.txt` — full corpus concatenated as Markdown.
+- `https://specification.website/.well-known/api-catalog` — RFC 9727 link set of machine-readable endpoints.
 
-Every spec page has a canonical HTML URL and a Markdown variant.
+## Category slugs
 
-- HTML: `https://specification.website/spec/<category>/<slug>/`
-- Markdown (file extension): `https://specification.website/spec/<category>/<slug>.md`
-- Markdown (content negotiation): set `Accept: text/markdown` on the HTML URL. Middleware serves the Markdown body from that same URL with `200`, `Content-Location` pointing at the `.md` variant, and `Vary: Accept`. There is no redirect to follow.
-
-Every Markdown response carries RFC 9530 integrity fields, so you can verify what you fetched:
-
-```
-Content-Digest: sha-256=:<base64>:
-Repr-Digest:    sha-256=:<base64>:
-```
-
-Both cover the exact bytes you received. Send `Want-Content-Digest: sha-512=10` to get SHA-512 instead. HTML responses carry no digest. This applies to the per-page `.md` endpoints and `checklist.md`; `llms.txt` carried no digest when checked on 2026-11-05, although the site's Digest Fields page lists it.
-
-Site-wide indexes:
-
-- `https://specification.website/llms.txt` — every page as `title — summary` lines. Cheap to load.
-- `https://specification.website/llms-full.txt` — every page concatenated as Markdown. Use for one-shot context loading.
-- `https://specification.website/rss.xml` — feed of changes.
-- `https://specification.website/sitemap-index.xml` — every URL.
-- `https://specification.website/.well-known/api-catalog` — RFC 9727 link set of every machine-readable endpoint.
-
-## Categories
-
-The category slug is part of the URL. Current slugs:
-
-- `foundations` — HTML, head, document basics.
+- `foundations` — HTML, `<head>`, document basics, icons, feeds.
 - `seo` — robots.txt, sitemaps, canonicals, structured data.
 - `accessibility` — WCAG-aligned rules.
-- `security` — headers, transport, policies.
+- `security` — TLS, HSTS, CSP, headers, cookies, SRI.
 - `well-known` — standard paths under `/.well-known/`.
-- `agent-readiness` — making the site legible to AI agents and crawlers (llms.txt, MCP, content signals, link headers, markdown source endpoints).
+- `agent-readiness` — llms.txt, MCP, content signals, Link headers, markdown endpoints.
 - `performance` — Core Web Vitals, caching, images, fonts.
-- `privacy` — consent, signals, respecting visitor choice.
-- `resilience` — error pages, offline, redirects.
-- `i18n` — language, locale, direction, translated content.
+- `privacy` — consent, GPC, third-party scripts, form minimisation.
+- `resilience` — error pages, offline, redirects, installability.
+- `i18n` — language, locale, direction, hreflang, formatting.
 
 Call `get_categories()` for the live list with counts.
 
-## Statuses — the contract
+## Status contract
 
-The `status` field on every page is the bar.
+- **required** — the platform contract breaks without it (e.g., `<title>`, `<meta charset>`, HTTPS, HSTS, alt text, real 404). Lead fixes with these.
+- **recommended** — a modern site should do it (e.g., CSP, structured data, Open Graph, llms.txt).
+- **optional** — context-dependent.
+- **avoid** — outdated or harmful; flag when present.
 
-- **required** — the platform contract breaks without it. Lead with these when recommending fixes. Examples: `<title>`, `<meta charset>`, HTTPS, HSTS, image alt text, a real 404.
-- **recommended** — a modern site should do it. Examples: CSP, structured data, Open Graph, llms.txt.
-- **optional** — depends on context.
-- **avoid** — outdated or harmful. If a site does one of these, flag it.
+Never silently upgrade `recommended` to `required`.
 
-The bar for `required` is "the platform breaks", not "we strongly suggest". When summarising, never silently upgrade `recommended` to `required`.
+## Workflows
 
-## Common workflows
-
-**"Audit this URL."** Call the `audit_url` prompt for a plan, or fetch `get_checklist({ status: "required" })` and walk the user through verifying each item. For deeper audits, also pull `status: "recommended"`.
-
-**"What's required for agent readiness?"** `list_topics({ category: "agent-readiness", status: "required" })`, then `get_topic` for each.
-
-**"Why does the spec say X?"** Every page has at least two primary `sources` in its frontmatter, usually 3–4. Quote those, not the spec page itself.
-
-**"Is there a category for Y?"** `get_categories()` first; if nothing fits, `search(query)` across the corpus.
-
-## Pairing with the MDN MCP
-
-This spec answers **what** a good site should do and **whether** it is required. It does
-not document how each web feature works or how widely it is supported. For that, pair it
-with the **MDN MCP server** (`https://mcp.mdn.mozilla.net/` — free, no auth), which serves
-MDN documentation and Baseline / Browser Compatibility Data.
-
-The two compose cleanly in an audit or build:
-
-1. Use this spec to decide **what to check and when it is required** — `get_checklist`,
-   `list_topics`, or the `audit_url` prompt.
-2. For each web-platform feature that surfaces, call the MDN MCP for **how to implement it
-   and whether it is safe to ship** (Baseline status, browser support).
-
-So: *specification.website tells you `Content-Security-Policy` is recommended and why;
-the MDN MCP tells you which directives are Baseline and how to write them.* Keep the roles
-distinct — don't ask this spec for browser-support data, and don't ask MDN whether a
-convention is required for a good site.
-
-## Staying current — re-audit only what moved
-
-The spec changes often, especially **agent-readiness**. Don't re-audit a site from
-scratch every time, and don't trust a cached copy of the spec — check the delta:
-
-1. After an audit, store the spec's latest change date. With MCP, `get_changes()`
-   returns it as `latest`; otherwise note the date you ran.
-2. Next time, call `get_changes({ since: <that date> })`. It returns only the new
-   pages, status promotions/downgrades, rewrites, and removals since then, each
-   already resolved to the current topics (with their current status and URL).
-3. Re-audit just those topics — `get_topic` each, then re-check the target site.
-
-Without MCP, the same typed history is the changelog RSS feed at
-`https://specification.website/changelog/rss.xml` (entries tagged
-added / changed / status / removed, with the affected slugs). Poll it and act on
-new entries.
-
-A sensible default cadence is **monthly**, or at the start of any fresh audit. A
-status promotion (e.g. a topic moving to `required`) can change a previously
-passing site into a failing one, so a delta check is worth doing even when no new
-pages were added.
-
-## When a topic is absent
-
-Absence is not always an oversight. `https://specification.website/considered/`
-lists standards that were evaluated and deliberately left out, each with a reason
-— `too-early` (final, but nothing implements it), `out-of-scope` (a way of
-building a site, not something a site does), `too-narrow` (real, but applies to
-too few sites; no entry uses it as of 2026-11-05) — and with what would reverse the decision.
-
-Check it before concluding the spec has a gap, and before recommending that a
-topic be added. If the topic is listed, the useful contribution is evidence that
-its stated revisit condition has now been met, not a fresh proposal.
-
-## Sources and licence
-
-Code MIT. Content CC BY 4.0. Site source: <https://github.com/jdevalk/specification.website>.
-
-When citing, use the page's canonical URL and the `updated` frontmatter field as the as-of date.
+- **Audit a URL**: run `audit_url(url)` or `get_checklist({ status: "required" })` (add `recommended` for deeper audits), then pair with `web-spec-audit` for shell checks.
+- **Delta check**: save `latest` from `get_changes()`; on the next audit call `get_changes({ since })` and re-audit only moved topics.
+- **Browser support**: this spec defines **what** is required, not browser compatibility; pair with the MDN MCP server for Baseline and implementation details.
+- **Topic absent**: check the site's `/considered/` index (`too-early`, `out-of-scope`, `too-narrow`) before assuming a gap.

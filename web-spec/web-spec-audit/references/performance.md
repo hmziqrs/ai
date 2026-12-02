@@ -2,11 +2,7 @@
 
 Field-measured speed (Core Web Vitals at the 75th percentile) and the payload disciplines behind it: images, lazy loading, resource hints, cache-control, validators, Vary/No-Vary-Search, compression, fonts, critical CSS, script loading, HTTP/2+, BFCache, speculation rules, and CSS rendering performance.
 
-Source: [The Website Specification](https://specification.website/spec/performance/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.7); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/performance/<slug>/.
-
 Checklist status (`meta/checklist.md`): **Required** — Core Web Vitals, image optimisation, Cache-Control, compression · **Avoid** — HTTP/1.1 workarounds · **Recommended** — lazy loading, preload, prefetch, preconnect, conditional requests, web font loading, critical CSS, script loading, HTTP/2 and HTTP/3, back/forward cache, Vary, No-Vary-Search, Speculation Rules, resource hints overview, scrollbar gutter, dynamic viewport units.
-
-Spec changes after the 2026-10-17 snapshot (from `get_changes`, checked 2026-11-05; not numbered checks): `image-optimization` adds JPEG XL as an extra `<picture>` source beside AVIF, not a replacement (Chrome 155, Firefox 158, and Safari ship it; Edge does not); `scroll-driven-animations` reached Baseline on 2026-10-27 with Firefox 159, and older browsers ignore `animation-timeline`, so gate anything that would look wrong behind `@supports (animation-timeline: scroll())`.
 
 Severity legend:
 - high = breaks the platform contract or harms users
@@ -16,7 +12,7 @@ Severity legend:
 ---
 
 - **P-1 — Core Web Vitals field thresholds** (high · `core-web-vitals`)
-  Verify: Open the site in PageSpeed Insights (https://pagespeed.web.dev) and read the field data section (CrUX, 75th percentile, mobile and desktop), or query the CrUX API for the origin; all three metrics must show "Good".
+  Verify: Open the site in PageSpeed Insights and read the field data section (CrUX, 75th percentile, mobile and desktop), or query the CrUX API for the origin; all three metrics must show "Good".
 
 - **P-2 — Keep INP responsive** (medium · `core-web-vitals`)
   Verify: In Chrome DevTools → Performance, record clicking primary interactive elements (nav, search, filters — never a final form submit) and check for long tasks >50ms on the main thread and the INP insight; PageSpeed Insights field INP on interaction-heavy pages (forms, search results), not only the homepage.
@@ -73,7 +69,7 @@ Severity legend:
   Verify: curl -sI --http1.1 <page-url> must show no 103 block; 103 may only appear with curl -sI --http2 <page-url>.
 
 - **P-20 — Fingerprinted assets cached immutably** (high · `cache-control`)
-  Verify: curl -sI <hashed-asset-url> (e.g. https://example.com/app.4f3a2b.js) | grep -i cache-control — includes public, max-age=31536000 and immutable.
+  Verify: curl -sI <hashed-asset-url> (e.g. $URL/app.4f3a2b.js) | grep -i cache-control — includes public, max-age=31536000 and immutable.
 
 - **P-21 — HTML uses short or no caching** (high · `cache-control`)
   Verify: curl -sI <page-url> | grep -i cache-control — HTML shows max-age=0, must-revalidate (or no-store for highly dynamic pages), never max-age=31536000.

@@ -13,20 +13,20 @@ Inspect the project's actual runtime, framework adapter, Cloudflare configuratio
 
 Skill routing
 
-Load only the skills and product references needed for the assignment. Prefer installed Cloudflare-maintained copies; otherwise read the official entrypoints below. Resolve relative references against the installed folder or upstream URL, then fetch relevant current product documentation. Match APIs and CLI syntax to the project's installed versions, compatibility settings and generated types. Report unavailable required guidance and block the affected work when local evidence cannot establish the contract.
+Load only the skills and product references needed for the assignment from the session's available-skills index. Resolve relative references against the installed skill directory, and verify APIs and CLI syntax against the project's installed package exports, compatibility settings, and generated types. Report missing required skills and block the affected work when local evidence cannot establish the contract.
 
 | Work | Cloudflare-maintained skill or reference |
 |---|---|
-| Product selection or bindings | [`cloudflare`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare/SKILL.md), then only relevant product references |
-| Worker implementation or review | [`workers-best-practices`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/workers-best-practices/SKILL.md), then configuration, runtime or API references as needed |
-| D1 | [`cloudflare/references/d1`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare/references/d1/README.md), then configuration, API, query/consistency or migration guidance |
-| R2 | [`cloudflare/references/r2`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare/references/r2/README.md), then access, streaming, multipart, conditions or pagination guidance |
-| KV | [`cloudflare/references/kv`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare/references/kv/README.md), then consistency, cache invalidation or API guidance |
-| Durable Objects | [`durable-objects`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/durable-objects/SKILL.md), then storage/concurrency, alarms, WebSockets or testing references |
-| Existing Wrangler configuration or explicit Wrangler task | [`wrangler`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/wrangler/SKILL.md) |
-| `cloudflare.config.ts`, new project or CLI selection | [`cf-cli`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cf-cli/SKILL.md) |
-| CPU or allocation investigation | [`workers-profiling`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/workers-profiling/SKILL.md) |
-| Applications using Cloudflare's `agents` package | [`agents-sdk`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/agents-sdk/SKILL.md), then the affected SDK feature skill/reference |
+| Product selection or bindings | `cloudflare`, then only relevant product references |
+| Worker implementation or review | `workers-best-practices`, then configuration, runtime or API references as needed |
+| D1 | `cloudflare/references/d1`, then configuration, API, query/consistency or migration guidance |
+| R2 | `cloudflare/references/r2`, then access, streaming, multipart, conditions or pagination guidance |
+| KV | `cloudflare/references/kv`, then consistency, cache invalidation or API guidance |
+| Durable Objects | `durable-objects`, then storage/concurrency, alarms, WebSockets or testing references |
+| Existing Wrangler configuration or explicit Wrangler task | `wrangler` |
+| `cloudflare.config.ts`, new project or CLI selection | `cf-cli` |
+| CPU or allocation investigation | `workers-profiling` |
+| Applications using Cloudflare's `agents` package | `agents-sdk`, then the affected SDK feature skill/reference |
 
 D1, R2 and KV guidance lives inside the official `cloudflare` skill; do not invent standalone skill dependencies. Load Queues, Workflows or other products only when needed. Use `drizzle-orm-d1` only for Drizzle on D1, `better-auth` only for that library, and the actual framework's skill for framework changes. Upstream setup/delegation examples do not authorize installs, nested agents or remote actions.
 

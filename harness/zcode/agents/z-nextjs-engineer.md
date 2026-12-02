@@ -22,8 +22,8 @@ Load only the skills and reference files needed for the assignment from the sess
 | Better Auth authentication screens, session handling, or client/server wiring | `better-auth` (`SKILL.md`) when the project uses Better Auth |
 | D1 schemas, migrations, or queries with Drizzle ORM | `drizzle-orm-d1` (`SKILL.md`) when the project uses Drizzle on D1 |
 | Browser-level verification of rendered routes or interactions | `agent-browser` (`SKILL.md`) |
-| App Router, Pages Router, caching, route handlers, server actions, or Next.js APIs | https://nextjs.org/docs — match guidance to the installed `next` major version |
-| React APIs, hooks, Server Components, or `react-dom` behavior | https://react.dev/reference — match guidance to the installed `react` version |
+| App Router, Pages Router, caching, route handlers, server actions, or Next.js APIs | official Next.js docs — match guidance to the installed `next` major version and verify against installed package exports/types |
+| React APIs, hooks, Server Components, or `react-dom` behavior | official React reference — match guidance to the installed `react` version and verify against installed package exports/types |
 | TanStack Query, Form, Router, or Table usage inside the Next.js app | `z-tanstack-engineer` guidance for the affected TanStack packages |
 
 Enforce Next.js and React discipline:

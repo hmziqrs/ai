@@ -1,0 +1,113 @@
+# rust-superopt — extracted sources and provenance
+
+## Provenance & verification notes
+- Compiler/platform baseline: Apple M3 Max / macOS 27, rustc 1.98.1 / 1.99.1 / LLVM 23.1.1, Homebrew LLVM 22.1.2, nightly 1.101.0 (verified 2026-11-05).
+- False-sharing 4-atomic-counters probe (4 threads × 20M increments, best-of-3, sums verified across six sessions on M3 Max): ~7–18× packed vs `CachePadded`; 2026-11-05 on rustc 1.99.1 measured 7.0–7.5× (packed 7.9–8.5 ns/op, `CachePadded` 1.05–1.18 ns/op). Absolute figures varied across sessions (packed 48.8 → 36.7–37.1 → 8.0–8.5 → 6.21 → 7.9–8.5 ns/op; padded 3.4–3.9 → 2.7 → 0.47–0.50 → 0.49 → 1.05–1.18).
+- Types/indirection/containers timings: Apple M3 Max, rustc 1.98.1 (re-checked sizes/allocations/copy cutoffs on rustc 1.99.1, 2026-11-05).
+- WebAssembly `features.json` fetched 2026-11-05; `wasm-bindgen` 0.2.129, `binaryen` 132, `wasm-pack` 0.15.1, `wasm-feature-detect` 1.9.0 on Node 24.19.
+- `cargo-show-asm` 0.2.64 (exercised on 0.2.63), `cargo-remark` 0.1.2 (2023-09-28), `cargo-pgo` 0.3.0, `criterion` 0.8.2, `hyperfine` 2.0.0 (2026-10), `gungraun` 0.20.0 (`iai-callgrind` stopped at 0.16.1, 2025-07).
+- Superoptimizer status (2026-11): `google/souper` archived (last push 2024-08-28, PR #880 LLVM 18), `StanfordPL/stoke` dormant (last commit 2020-12-04, release 2.1 in 2015), `egg` 0.11.0 (2025-12-04), `egglog` 3.0.0 (2026-08-19), `Herbie` 2.3 (2026-07-31).
+
+## URLs from SKILL.md
+- `benches/trash_prediction.rs`: https://github.com/Voultapher/sort-research-rs/blob/main/benches/trash_prediction.rs
+- lomcyc partition writeup: https://github.com/Voultapher/sort-research-rs/blob/main/writeup/lomcyc_partition/text.md
+- low-cardinality sorting writeup: https://github.com/Voultapher/sort-research-rs/blob/main/writeup/unreasonable/text.md
+- driftsort introduction writeup: https://github.com/Voultapher/sort-research-rs/blob/main/writeup/driftsort_introduction/text.md
+- Rust Performance Book (Heap allocations): https://nnethercote.github.io/perf-book/heap-allocations.html
+- Rust Performance Book (Type sizes): https://nnethercote.github.io/perf-book/type-sizes.html
+- rustc PR #124032 (driftsort/ipnsort in 1.81): https://github.com/rust-lang/rust/pull/124032
+- radsort: https://github.com/JakubValtar/radsort
+- tiny-sort: https://github.com/Voultapher/tiny-sort-rs
+- rustc PR #112157 (by-value arg alignment): https://github.com/rust-lang/rust/pull/112157
+- unsafe-code-guidelines #416 (move semantics): https://github.com/rust-lang/unsafe-code-guidelines/issues/416
+- Rust Reference (Type layout): https://doc.rust-lang.org/reference/type-layout.html
+- Rust std Option representation: https://doc.rust-lang.org/std/option/index.html#representation
+- Rustonomicon (Other reprs): https://doc.rust-lang.org/nomicon/other-reprs.html
+- Rustonomicon (Data layout): https://doc.rust-lang.org/nomicon/data.html
+- `std::alloc::Layout`: https://doc.rust-lang.org/std/alloc/struct.Layout.html
+- rustc `cross_crate_inline.rs`: https://github.com/rust-lang/rust/blob/master/compiler/rustc_mir_transform/src/cross_crate_inline.rs
+- folly FBVector docs: https://raw.githubusercontent.com/facebook/folly/main/folly/docs/FBVector.md
+- SmallVec discussion: https://users.rust-lang.org/t/when-is-it-morally-correct-to-use-smallvec
+
+## URLs from references/codegen-tooling.md
+- rustc PGO chapter: https://doc.rust-lang.org/rustc/profile-guided-optimization.html
+- Kobzol PGO/BOLT post: https://kobzol.github.io/rust/cargo/2023/07/28/rust-cargo-pgo.html
+- LLVM issue #72205 (BOLT Linux-only): https://github.com/llvm/llvm-project/issues/72205
+- Sentry Symbolicator LTO/PGO/BOLT benchmark: https://github.com/getsentry/symbolicator/issues/1334
+- Miri: https://github.com/rust-lang/miri
+- Rust Unstable Book (Sanitizers): https://doc.rust-lang.org/unstable-book/compiler-flags/sanitizer.html
+- Mind the Abstraction Gap (OOPSLA 2025): https://2025.splashcon.org/details/OOPSLA/42/Mind-the-Abstraction-Gap-Bringing-Equality-Saturation-to-Real-World-ML-Compilers
+- Minotaur paper: https://arxiv.org/abs/2306.00229
+- SuperCoder paper: https://arxiv.org/abs/2505.11480
+- Hydra paper: https://users.cs.utah.edu/~regehr/generalization-oopsla24.pdf
+- Numerical Superoptimization for Library Learning: https://arxiv.org/abs/2603.24812
+- PrediPrune paper: https://arxiv.org/abs/2509.16497
+- Mirage paper: https://arxiv.org/abs/2405.05751
+- Prism paper: https://arxiv.org/abs/2604.15272
+- Axon paper: https://arxiv.org/abs/2606.26344
+
+## URLs from references/measurement.md
+- Gungraun best practices: https://raw.githubusercontent.com/gungraun/gungraun/main/docs/src/best_practices.md
+- Criterion.rs repo: https://github.com/criterion-rs/criterion.rs
+- SpacetimeDB "Let's talk benchmarks": https://spacetimedb.com/blog/benchmarking
+- Criterion analysis docs: https://bheisler.github.io/criterion.rs/book/analysis.html
+- Criterion CLI output docs: https://bheisler.github.io/criterion.rs/book/user_guide/command_line_output.html
+- Criterion timing loops docs: https://bheisler.github.io/criterion.rs/book/user_guide/timing_loops.html
+- Criterion 0.3.4 post: https://bheisler.github.io/post/criterion-rs-0-3-4/
+- hyperfine: https://github.com/sharkdp/hyperfine
+- Divan blog post: https://nikolaivazquez.com/blog/divan/
+- matklad "Do not optimize away": https://matklad.github.io/2025/12/09/do-not-optimize-away.html
+- hexyl PR #176: https://github.com/sharkdp/hexyl/pull/176
+- hexyl PR #24: https://github.com/sharkdp/hexyl/pull/24
+- markettrace hot-path post: https://dev.to/markettrace/the-day-format-ate-half-our-cpu-hunting-allocations-in-a-rust-hot-path-2a0l
+- fd PR #1422: https://github.com/sharkdp/fd/pull/1422
+- fd benchmark section: https://github.com/sharkdp/fd#benchmark
+- bat CHANGELOG: https://github.com/sharkdp/bat/blob/master/CHANGELOG.md
+- Nethercote "How to speed up the Rust compiler one last time": https://web.archive.org/web/2023/https://blog.mozilla.org/nnethercote/2020/09/08/how-to-speed-up-the-rust-compiler-one-last-time/
+- perf-c2c docs: https://raw.githubusercontent.com/torvalds/linux/master/tools/perf/Documentation/perf-c2c.txt
+- WWDC25 session 308: https://developer.apple.com/videos/play/wwdc2025/308/
+- mperf: https://github.com/tmcgilchrist/mperf
+- Valgrind platforms: https://valgrind.org/info/platforms.html
+- Valgrind Cachegrind manual: https://valgrind.org/docs/manual/cg-manual.html
+- Quince trading-engine CI gate post-mortem (0xItsss): https://habr.com/ru/articles/1064622/
+- aoc-fastest: https://github.com/indiv0/aoc-fastest
+- Dropbox Apogee: https://dropbox.tech/infrastructure/keeping-sync-fast-with-automated-performance-regression-detectio
+- Netflix regression detection: https://web.archive.org/web/20220525114223/https://netflixtechblog.com/fixing-performance-regressions-before-they-happen-eab2602b86fe
+- MongoDB EC2 variability: https://www.mongodb.com/company/blog/engineering/reducing-variability-performance-tests-ec2-setup-key-results
+- MongoDB changepoint detection: https://www.mongodb.com/company/blog/engineering/using-change-point-detection-find-performance-regressions
+- Mozilla Perfherder: https://github.com/mozilla/treeherder/blob/master/treeherder/perfalert/perfalert/__init__.py
+- CodSpeed CI benchmarks: https://codspeed.io/blog/benchmarks-in-ci-without-noise
+- lolbench: https://blog.anp.lol/rust/2018/09/29/lolbench/
+- Stabilizer: http://plasma.cs.umass.edu/emery/stabilizer
+- Cloudflare Workers CPU benchmarks: https://blog.cloudflare.com/unpacking-cloudflare-workers-cpu-performance-benchmarks/
+- Cloudflare Pingora trie-hard: https://blog.cloudflare.com/pingora-saving-compute-1-percent-at-a-time/
+- Cloudflare DNS cache memory: https://blog.cloudflare.com/dns-cache-memory-optimization-1111/
+- rustc-perf comparison-analysis: https://github.com/rust-lang/rustc-perf/blob/master/docs/comparison-analysis.md
+- rustc-perf triage logs: https://github.com/rust-lang/rustc-perf/tree/master/triage
+- rustc PR #160745: https://github.com/rust-lang/rust/pull/160745
+- rustc PR #162361: https://github.com/rust-lang/rust/pull/162361
+- rustc PR #107224: https://github.com/rust-lang/rust/pull/107224
+- rustc PR #123778: https://github.com/rust-lang/rust/pull/123778
+- rustc PR #153640: https://github.com/rust-lang/rust/pull/153640
+- Gungraun repo: https://github.com/gungraun/gungraun
+- Gungraun migration guide: https://gungraun.github.io/gungraun/latest/html/migration/iai-callgrind-to-gungraun.html
+- Gungraun vs Criterion: https://github.com/gungraun/gungraun/blob/main/docs/src/comparison/criterion.md
+- Gungraun regressions: https://github.com/gungraun/gungraun/blob/main/docs/src/regressions.md
+- Shnatsel "The state of SIMD in Rust in 2025": https://shnatsel.medium.com/the-state-of-simd-in-rust-in-2025-32c263e5f53d
+
+## URLs from references/release-flags.md
+- Cargo profiles reference: https://doc.rust-lang.org/cargo/reference/profiles.html#panic
+- WebAssembly features.json: https://webassembly.org/features.json
+- WebAssembly features overview: https://webassembly.org/features/
+- Firefox Bug 1930192: https://bugzilla.mozilla.org/show_bug.cgi?id=1930192
+- Can I WebView wasm-simd-relaxed: https://caniwebview.com/features/web-feature-wasm-simd-relaxed/
+- SpiderMonkey Memory64 post: https://spidermonkey.dev/blog/2025/01/15/is-memory64-actually-worth-using.html
+- rustc PR #132077 (wide-arithmetic): https://github.com/rust-lang/rust/pull/132077
+- wasm-feature-detect: https://github.com/GoogleChromeLabs/wasm-feature-detect
+- nickb.dev SIMD wasm library guide: https://nickb.dev/blog/authoring-a-simd-enhanced-wasm-library-with-rust/
+- wasm-pack: https://github.com/wasm-bindgen/wasm-pack
+- rustc `wasm32v1-none` platform support: https://doc.rust-lang.org/rustc/platform-support/wasm32v1-none.html
+- SUSE RHEL 10 v3 requirement: https://documentation.suse.com/multi-linux-manager/5.1/en/docs/client-configuration/clients-rocky.html
+- Ubuntu amd64v3 plan: https://www.omgubuntu.co.uk/2025/11/ubuntu-amd64v3-x86-64-v3-support
+- Windows 11 24H2 SSE4.2 block: https://www.neowin.net/news/microsoft-adds-sse42-to-the-list-of-compatibility-blocks-in-windows-11/
+- Node release index: https://nodejs.org/dist/index.json

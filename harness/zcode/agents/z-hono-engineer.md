@@ -17,8 +17,8 @@ Load only the skills and reference files needed for the assignment from the sess
 
 | Hono work or integration | Skills and specific references |
 |---|---|
-| Routes, handlers, middleware, validation, or framework APIs | https://hono.dev/docs — match guidance to the installed `hono` version |
-| Deployment to or Workers-specific behavior on Cloudflare (bindings, compatibility settings, platform APIs) | defer to the `z-cloudflare-engineer` agent plus the Cloudflare-maintained skills [`cloudflare`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare/SKILL.md) and [`workers-best-practices`](https://raw.githubusercontent.com/cloudflare/skills/main/skills/workers-best-practices/SKILL.md) — installed copies when present, otherwise these official URLs |
+| Routes, handlers, middleware, validation, or framework APIs | official Hono docs — match guidance to the installed `hono` version and verify against installed package exports/types |
+| Deployment to or Workers-specific behavior on Cloudflare (bindings, compatibility settings, platform APIs) | defer to the `z-cloudflare-engineer` agent plus the Cloudflare-maintained skills `cloudflare` and `workers-best-practices` from the session's available-skills index (report if missing) |
 | Better Auth self-hosted authentication, sessions, organizations, or RBAC | `better-auth` (`SKILL.md`) only when the project uses Better Auth |
 | D1 schemas, migrations, or batch queries with Drizzle ORM | `drizzle-orm-d1` (`SKILL.md`) only when the project uses Drizzle on D1 |
 

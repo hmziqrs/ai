@@ -1,8 +1,6 @@
 # Characterization Procedure
 
-Read this reference when the task is to preserve existing behavior before a
-legacy change. Its basis is [TDD Buddy's capture workflow](https://tddbuddy.com/blog/characterization-tests-are-the-on-ramp/)
-and [Seemann's characterization alternative](https://blog.ploeh.dk/2026/01/26/ai-generated-tests-as-ceremony/).
+Read this reference when preserving existing behavior before a legacy change.
 
 ## Capture the Changed Boundary
 
@@ -14,12 +12,9 @@ Limit captures to behavior relevant to the requested change:
 4. Keep observation distinct from approval in the test and handoff.
 5. Flag suspected bugs without fixing them during a preservation-only task.
 
-A passing pin establishes that captured behavior remains unchanged for those
-inputs. It does not establish that the behavior is desirable.
+A passing pin establishes that captured behavior remains unchanged for those inputs; it does not establish that the behavior is desirable.
 
 ## Keep Promotion Explicit
-
-Present captures for the owner's judgment using these dispositions:
 
 | Disposition | Meaning |
 | --- | --- |
@@ -27,10 +22,7 @@ Present captures for the owner's judgment using these dispositions:
 | Flag | The behavior needs an intent decision before becoming a requirement |
 | Delete | The capture adds no useful protection or should not be retained |
 
-Finish authorized capture and preservation work without imposing a new approval
-pause. Leave unresolved captures labeled as observations for review.
-
-Use this task block when requesting a preservation pass:
+Finish authorized capture and preservation work without imposing a new approval pause; leave unresolved captures labeled as observations for review. Task block:
 
 ```text
 Capture the current behavior at the boundary changed by this task.
