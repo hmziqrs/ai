@@ -8,6 +8,12 @@ versioning is [SemVer](https://semver.org/), released as git tags (`vX.Y.Z`).
 
 ### Added
 
+- **`z-nsh-engineer` and an NSH row in `z-project-init`:** `nsh.json` now selects the Native Shell agents and
+  skills, with the new `nsh` row key in `detectedStacks`.
+- **Seven Native Shell (NSH) skills under `coding/nsh/`:** `nsh-component-library`, `nsh-lists-performance`,
+  `nsh-motion-gestures`, `nsh-forms-navigation`, `nsh-testing`, `nsh-host-embedding` and `nsh-signed-delivery`. They
+  fill the gaps of the official `nsh` and `nsh-design-guides` skills. TSX and Rust samples were compiled, and test
+  samples run, on `nsh` 0.4.0; Swift and Java samples were type-checked against the frameworks it ships.
 - **New `z-workflow`: parallel by default, zero global phase barriers.** Built directly
   on the bundled `dynamic-workflows` skill: the coordinator dispatches a single
   `workflow-launcher` agent (full access, GLM-5.3-Flash, HIGH thinking) that does

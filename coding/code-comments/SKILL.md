@@ -1,88 +1,48 @@
 ---
 name: code-comments
-description: Apply minimal-comment discipline when writing, editing, or reviewing code, while preserving required documentation and functional directives.
+description: Write and review code with minimal comments, keeping only public contracts, safety invariants, real constraints, and required directives.
 ---
 
-# Code comments
+# Code Comments
 
-Default to zero discretionary comments. Express intent through names,
-types, and structure. Keep comments that carry a necessary contract,
-safety justification, or constraint the code cannot express.
+Default to no comments. Express intent through names, types, and structure. Add a comment only when the code itself cannot say it.
 
 ## When to Use
 
-Apply while writing, editing, refactoring, generating, or reviewing code
-in any language, including code samples. Follow explicit user and
-repository documentation requirements first. This skill does not expand
-the task into unrelated files or take over later work in the session.
-Markdown headings, strings, and example data are not code comments.
+Writing, editing, refactoring, generating, or reviewing code in any language, including code samples. Explicit repository or user documentation rules take precedence. Markdown, strings, and example data are not code comments.
 
-## Decide before adding prose
+## Keep
 
-Use these three categories:
+- **Public contract:** caller obligations, errors, panics, units, ownership, or guarantees.
+- **Safety justification:** a required block such as Rust's `// SAFETY:`, stating the invariant that makes the operation sound.
+- **Constraint the code cannot express:** a workaround for an external limitation. Cite an issue or spec only if you verified it. Never invent a link.
+- **Functional directives**, kept with their exact syntax and placement: shebangs, encoding and build tags, lint or type suppressions (`# type: ignore`, `@ts-expect-error`, `#[allow(...)]`), generator markers, and license headers.
 
-1. **Public contract documentation:** caller obligations, behavior,
-   errors, panics, units, or other externally relevant guarantees.
-2. **Required safety documentation:** convention-required safety blocks
-   explaining why the operation satisfies its obligations.
-3. **Last-resort constraint notes:** explain a necessary workaround or
-   external limitation, with a verified issue, specification, or source
-   link that supports the explanation. Never invent a source.
+## Remove
 
-Prefer a small naming or structural improvement already within scope.
-An assertion, type, check, or focused test may enforce a constraint, but
-it does not necessarily explain its external rationale. Do not add tests
-or undertake broad refactors solely to avoid a comment. If new prose
-fits none of these categories, omit it unless explicitly required.
+- Narration that restates code, such as "Parse the header" above `parse_header`.
+- Section banners and change history, such as "now handles the edge case". That belongs in the commit message.
+- Commented-out code.
+- Prose on private items, unless it is a safety or constraint note.
 
-Prefer one or two lines for discretionary notes, with three as the
-maximum. Keep contract and safety documentation complete even when it
-needs more space. Required formats and accurate explanations take
-precedence over brevity.
+Remove these from code you are already editing. Do not run a repository-wide comment cleanup unless asked.
 
-## Preserve functional directives
+## Before You Add One
 
-Separate prose from comment-shaped instructions and required headers:
-shebangs, build tags, encoding declarations, type or lint directives,
-generator markers, and license notices. Preserve their syntax and
-placement unless changing them is authorized and their effect is
-understood. Do not treat them as removable narration or commented-out
-code. Treat tool-consumed docstrings with the same care.
+Ask whether the note states a caller obligation, a safety invariant, or a constraint that code cannot express. Try a better name or a type first. A test or assertion can enforce a constraint without a comment. If none of the three applies, omit the comment.
 
-## Edit within the task
+Keep discretionary notes to one or two lines, three at most. Contract and safety docs may run longer when completeness requires it.
 
-Remove obvious narration, section banners, change history, and dead
-commented-out code from the code already being edited. For example,
-“Parse the header” above `parse_header` adds nothing; “Now handles the
-edge case” belongs in the change description. Avoid private-item prose
-unless required or it qualifies as a safety or constraint note.
+## Stale and Unclear Comments
 
-Keep existing meaningful rationale when its relevance is uncertain.
-Inspect nearby code and available evidence before changing it. Report
-unresolved uncertainty rather than delete it or fabricate a replacement
-link. Correct stale explanations affected by the task, preserving useful
-information. Do not run a repository-wide comment cleanup unless asked.
+If your change makes a comment wrong, update or delete it. If you find a comment whose rationale you cannot verify, leave it in place and report it. Do not delete it on guesswork.
 
-When asked to review, return actionable findings and their locations.
-Edit only when the request authorizes changes.
+## Review Mode
 
-## Verify the result
+When asked to review, report findings with file and line. Edit only when the request authorizes changes.
 
-Check that removed prose carried no unique rationale or tooling effect,
-retained explanations match the code, and required contracts and safety
-obligations remain documented. Use verification suited to the change and
-repository requirements, especially after changing a functional
-directive. This skill adds no mandatory hooks or tests.
+## Copy-Paste Rule
 
-## Grounded in
-
-The three categories and length preference implement the owner's
-minimal-comment policy. They are not universal language requirements.
-These primary sources support specific distinctions:
-
-- [PEP 8: Comments](https://peps.python.org/pep-0008/#comments) advises
-  keeping comments current and avoiding obvious inline narration.
-- [Rust standard library safety comments policy](https://std-dev-guide.rust-lang.org/policy/safety-comments.html)
-  requires safety explanations identifying the invariants in that codebase.
-- [TypeScript 3.9: `ts-expect-error` comments](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-9.html#ts-expect-error-comments)
-  documents a comment directive that changes type-checking behavior.
+```text
+Comments: default to none. Add one only for a public contract, a required safety invariant, or a constraint the code cannot express. Keep discretionary notes to three lines at most. Never narrate code or add banners, change history, or commented-out code. Preserve shebangs, encoding and build tags, lint and type directives, generator markers, and license headers. Never invent issue or spec links.
+```

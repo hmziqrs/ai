@@ -18,7 +18,8 @@ ai/
 │   └── antislop-copy/
 ├── coding/               cross-harness skill category: implementation & code discipline
 │   ├── code-comments/
-│   └── test-quality-*/   the 3 test-quality skills, listed below
+│   ├── test-quality-*/   the 3 test-quality skills, listed below
+│   └── nsh/              Native Shell (nsh.dev) skills, the 7 nsh-* skills listed below
 ├── i18n/                 cross-harness skill category: internationalization
 │   ├── rust-i18n/
 │   ├── sveltekit-paraglide/
@@ -103,6 +104,13 @@ Every category skill installs for every harness:
 - **test-quality-guardrails** (`coding/test-quality-guardrails/`): stop AI agents from generating bloated, low-value unit tests — rules-file policies with copy-paste CLAUDE.md/AGENTS.md/.cursorrules blocks: default-off test generation, read-only failing tests (never modify or delete a failing test to make it pass), targeted runs in the agent loop with the full suite in CI/hooks, and when tests are worth explicitly asking for (auth, money, parsing, public APIs).
 - **test-quality-tdd-agents** (`coding/test-quality-tdd-agents/`): tests-first workflows for AI coding agents — the confirm-fail red-green loop with tests frozen during implementation, humans writing or reviewing the tests as the spec, characterization tests for legacy code, and property-based testing as the better agent assignment than hand-written example tests.
 - **test-quality-audit** (`coding/test-quality-audit/`): audit and prune AI-written test suites — mutation testing as the quality gate, coverage as a vanity metric, implementation-coupling and mirroring smells, the "not too many, mostly integration" mix, risk-based coverage allocation, and a promote/flag/delete triage runbook.
+- **nsh-component-library** (`coding/nsh/nsh-component-library/`): the app-owned styled layer over `nsh/base` and `nsh_base`: theme file, semantic tokens, wrapping each base component once, a parts map generated from the 0.4.0 types, state styles, and how to prove a control actually draws. Per-project niche: installed by `z-project-init` into NSH projects.
+- **nsh-lists-performance** (`coding/nsh/nsh-lists-performance/`): `List` and `virtual_list` that survive cell recycling, row identity, chat and paging patterns, scroll-linked effects, and measuring with `--trace` mount-item counts, including a CI budget. Per-project niche: installed by `z-project-init` into NSH projects.
+- **nsh-motion-gestures** (`coding/nsh/nsh-motion-gestures/`): picking the highest-level NSH animation or touch tool: motions, transitions, animated values, layout animations, bound pan, pinch and rotation, the responder, scroll conflicts and reduced motion. Per-project niche: installed by `z-project-init` into NSH projects.
+- **nsh-forms-navigation** (`coding/nsh/nsh-forms-navigation/`): native stacks and headers on every platform, `popOnBack` guards, the Android back order, dialogs, controlled inputs, field-to-field keyboard flow, autofill and keeping inputs above the keyboard. Per-project niche: installed by `z-project-init` into NSH projects.
+- **nsh-testing** (`coding/nsh/nsh-testing/`): `nsh test` and `nsh_testing`: what a headless pass proves, selectors, network and storage stubs, manual clocks, playing the host app, real-platform runs and CI. Per-project niche: installed by `z-project-init` into NSH projects.
+- **nsh-host-embedding** (`coding/nsh/nsh-host-embedding/`): embedding NSH in iOS, Android, macOS, GPUI and web hosts: bundles, the configure-then-load order, the two-way host channel, native components, theme overrides and limits. Per-project niche: installed by `z-project-init` into NSH projects.
+- **nsh-signed-delivery** (`coding/nsh/nsh-signed-delivery/`): signed `.nshpkg` delivery: root and release keys, publish, verify, revocation, rollback protection, capabilities, host grants, VM limits and the compatibility promise. Per-project niche: installed by `z-project-init` into NSH projects.
 - **rust-i18n** (`i18n/rust-i18n/`): Longbridge `rust-i18n` for Rust/GPUI desktop localization — `i18n!`/`t!`, YAML/JSON/TOML locale files, runtime `set_locale`, `gpui-component` string overrides via `rust_i18n::extend!`, and `cargo i18n` extraction.
 - **sveltekit-paraglide** (`i18n/sveltekit-paraglide/`): Paraglide JS v3 (with v2 differences) for SvelteKit — Vite plugin, `messages/<locale>.json`, `m.*` runtime, `paraglideMiddleware` and reroute wiring, locale strategies, and SSR/prerender pitfalls.
 - **flutter-slang** (`i18n/flutter-slang/`): slang v4 for Flutter — `slang.yaml`/`build.yaml`, JSON sources compiled to typed Dart, `context.t`, `LocaleSettings` switching and persistence, drift checks, with the official gen-l10n/ARB alternative.

@@ -179,6 +179,11 @@ copies or official source URLs. `z-tanstack-engineer` references existing
 per-package TanStack skills directly. Resolve only relevant dependencies
 before dispatch.
 
+`z-nsh-engineer` references the upstream `nsh` and `nsh-design-guides`
+skills from `longbridge/nsh` and this repository's seven `coding/nsh/nsh-*`
+skills. The upstream skills follow that repository's `main`, so they can
+describe APIs a released CLI lacks.
+
 `z-nextjs-engineer` is the Next.js/React specialist; framework guidance
 comes from the official versioned Next.js/React docs (no packaged skill
 exists for these stacks), routing to `react-doctor`; `tailwind`,
