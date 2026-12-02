@@ -1,13 +1,6 @@
 ---
 name: z-workflow
-description: >-
-  Parallel-by-default workflow runner: every task is its own area running its
-  own phase chain (implement → optional audit → optional test → …) with zero
-  global phase barriers — an area moves to its next phase the moment its own
-  work lands, never waiting for other areas. Optional verification phases run
-  only when the user's brief names them (default 1 round; explicit N; until
-  zero issues). No git worktrees. Use when the user asks for a workflow,
-  parallel execution, or a multi-part task done fast.
+description: Parallel-by-default workflow runner with zero global phase barriers: each area runs its own chain (implement -> optional audit/test/vision) directly in the checkout with no git worktrees. Use for multi-part tasks done fast.
 ---
 
 # z-workflow — every area advances alone, in parallel

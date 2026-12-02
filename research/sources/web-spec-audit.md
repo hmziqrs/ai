@@ -39,3 +39,19 @@ Offline audit checklists distilled from The Website Specification by Joost de Va
 - Googlebot UA reference: `http://www.google.com/bot.html`
 - Schema.org namespace (used in JSON-LD): `https://schema.org`
 - XHTML namespace (used in sitemap `xmlns:xhtml`): `http://www.w3.org/1999/xhtml`
+
+## Scanner & Registry Domains Extracted from `references/*.md`
+- `iana.org/assignments/link-relations/` (IANA Link Relations Registry)
+- `ssllabs.com/ssltest` (Qualys SSL Labs)
+- `csp-evaluator.withgoogle.com` (Google CSP Evaluator)
+- `securityheaders.com` (SecurityHeaders)
+- `hstspreload.org` (HSTS Preload List)
+- `permissionspolicy.com` (Permissions-Policy checker)
+- `stat.ripe.net` (RIPEstat RPKI validation)
+- `securitytxt.org` (security.txt generator)
+- `http3check.net` (HTTP/3 checker)
+- `ipinfo.io` (IP geolocation lookup)
+- `Internet.nl` (TLS/IPv6/RPKI compliance scanner)
+- `crt.sh` (Certificate Transparency log lookup)
+- `testssl.sh` (TLS cipher/protocol scanner)
+- `web.dev` (CSP/strict-dynamic guidance)

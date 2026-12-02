@@ -1,6 +1,6 @@
 ---
 name: rust-parallel-cache
-description: Thread- and memory-level parallelism for Rust: rayon pools, core pinning, NUMA first-touch, Apple Silicon QoS, false sharing, cache tiling, allocators/eviction, concurrent maps, channels, and lock-free validation. Not for service architecture, SIMD crates/kernels, or general profiling.
+description: Thread- and memory-level parallelism for Rust: rayon pools, core pinning, NUMA, Apple Silicon QoS, false sharing, cache tiling, allocators/eviction, concurrent maps, and channels. Not for service architecture, SIMD, or profiling.
 ---
 
 # Parallel & Cache-Friendly Rust

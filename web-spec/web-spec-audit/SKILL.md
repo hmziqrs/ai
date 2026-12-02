@@ -89,4 +89,4 @@ Each finding must include: **entry ID + title** (with overlap cross-references),
 - **`seo-audit`** / **`programmatic-seo`** — full SEO pass (`SEO-01–SEO-77`) or at-scale templates/sitemaps/IndexNow.
 - **`agent-browser`** / **`playwright-testing`** — read-only browser/axe/focus/consent/BFCache checks (`A1–A88`, `PRV-11–PRV-23`, `I18N-47`, `P-59–P-70`).
 - **`react-doctor`** — React code-level fixes (`P-2`, `SEO-35`, `F-12`, `A18`, `P-68`).
-- Shell (`curl`, `dig`, `openssl`, `xmllint`, `jq`) and free scanners (PageSpeed Insights, SSL Labs, Internet.nl, Schema Markup Validator, W3C Feed Validator) cover the rest.
+- Shell (`curl`, `dig`, `openssl`, `xmllint`, `jq`) and free scanners (PageSpeed Insights, SSL Labs, TLS/IPv6 compliance scanner, Schema Markup Validator, W3C Feed Validator) cover the rest.

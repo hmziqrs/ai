@@ -19,7 +19,7 @@
 ## 2. Upgrade `h2` Before Hand-Tuning
 
 - `h2` 0.4.16+ dropped lock-holding during flush, added byte-wide HPACK decode tables, and reused encode buffers; 0.4.17–0.4.20 capped encoder tables at 4 KB, added `data_frame_budget`, and cut send-buffer locking on receive.
-- Lockfiles older than 2026-08-17 pin `h2 <= 0.4.15`. Run `cargo tree -i h2` and `cargo update -p h2`.
+- Old lockfiles may pin `h2 <= 0.4.15`. Run `cargo tree -i h2` and `cargo update -p h2`.
 
 ## 3. Clients & Connection Pools
 
