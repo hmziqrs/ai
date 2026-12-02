@@ -71,7 +71,7 @@ selections. Read selected agents' skill routing to resolve dependencies and comp
 | Flutter | `z-flutter-engineer`; `z-native-device-verifier` (live) | External: task-matched `flutter-*`/`dart-*`; `mobilecli`/`mobile-automation` (mobile), `open-computer-use` (desktop). Bundled: `flutter-slang` (slang i18n) |
 | Security review requested/required | `z-security-auditor` | Task-matched dependencies only |
 | PRD / site-recon / parity testing | Stack specialists; `z-qa-evaluator` (web QA) | Bundled: requested `prd-authoring`, `site-recon`, `parity-testing`; External: `agent-browser` (with `site-recon`) |
-| Consumer-facing Website Spec audit | `z-web-spec-auditor` | Bundled: `specification-website`, `web-spec-audit`; external browser/SEO skills only for requested checks |
+| Consumer-facing Website Spec audit | `z-web-spec-auditor` | Bundled: `web-spec-audit`; external browser/SEO skills only for requested checks |
 
 **Deterministic selection rules (binding):**
 - **D1 Conditional evidence:** "task-matched", "when used", "as applicable/relevant", and "for/when/only when X" require the matching manifest

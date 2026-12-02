@@ -92,8 +92,8 @@ Score = `passing checks / all checks in archetype` (one check = one aria templat
 
 ## Calibration: Noise and Sensitivity
 
-1. **Noise baseline:** capture the reference across repeated runs (e.g., 5–10 runs) with `maxDiffPixels: 0`; compute `count / (width * height)` and set thresholds with margin (e.g., 2x max noise). Fix any aria or pixel noise at its source (fonts, masks, animations).
-2. **Sensitivity probes (in scratch):** inject targeted single-fault cases (remove nav link, `h1`->`h2`, reorder landmark, subtle header bg shift `#ffffff`->`#e8e8e8`, remove/no-op journey control) and confirm each fails the target check while unfaulted passes.
+1. **Noise baseline:** capture the reference across repeated runs (e.g., 5–10 runs) with `maxDiffPixels: 0`; compute `count / (width * height)` and set thresholds with margin while keeping the table floor (`max(table floor, 2x max noise)`) so a zero-noise run does not produce a literal `0` clone-vs-reference tolerance. Fix any aria or pixel noise at its source (fonts, masks, animations).
+2. **Sensitivity probes (in scratch):** inject targeted single-fault cases (remove nav link, `h1`->`h2`, reorder landmark, subtle header bg shift `#ffffff`->`#e8e8e8`, remove/no-op journey control) and run them through the actual `toHaveScreenshot` / `toMatchAriaSnapshot` assertions (not just DOM/CSS checks) to confirm each fails its target check while unfaulted passes.
 3. Record environment, noise, thresholds, fault results, and reviewer in `tests/parity/calibration/`. When environment, fonts, browser, OS, or seed data change, run proportional recalibration scoped to the affected viewports and chrome regions.
 
 ## Output Hygiene & Anti-Gaming

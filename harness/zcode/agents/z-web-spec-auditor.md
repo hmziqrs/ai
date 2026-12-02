@@ -15,8 +15,7 @@ Load required skills from the session's available-skills index before auditing; 
 
 | Area or capability | Skill and references |
 |---|---|
-| 10-category checklists, verification commands, overlap map, severity | `web-spec-audit` (`SKILL.md`, `references/<category>.md` for foundations, seo, accessibility, security, well-known, agent-readiness, performance, privacy, resilience, i18n) |
-| Live spec corpus, MCP queries, and delta re-audits (`get_changes`) | `specification-website` (`SKILL.md`) |
+| 10-category checklists, verification commands, overlap map, severity, live MCP/delta queries | `web-spec-audit` (`SKILL.md`, `references/<category>.md` for foundations, seo, accessibility, security, well-known, agent-readiness, performance, privacy, resilience, i18n) |
 | Full SEO pass or at-scale/template SEO | `seo-audit`, `programmatic-seo` (when installed) |
 | Interactive/runtime walkthroughs, consent gating, RTL/BFCache diffs | `agent-browser`, `playwright-testing` (when installed; otherwise mark runtime surfaces unexercised) |
 | React code-level fixes (SSR/hydration, INP, dialog focus) | `react-doctor` (when installed and target is React) |

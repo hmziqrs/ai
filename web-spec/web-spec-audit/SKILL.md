@@ -1,13 +1,13 @@
 ---
 name: web-spec-audit
-description: Offline per-category audit checklists for consumer-facing websites against The Website Specification, with a severity model, cross-category overlap map, read-only safety rules, and shell verification commands.
+description: Per-category audit checklists and optional live MCP/Markdown lookups for consumer-facing websites against The Website Specification, with severity model, overlap map, safety rules, and shell verification commands.
 ---
 
 # web-spec-audit
 
-Offline audit checklists across ten categories (709 deduplicated entries) for consumer-facing public websites: marketing sites, publications, and self-service surfaces. Admin dashboards, internal tools, authenticated line-of-business apps, and APIs-as-products are out of scope. Conditional blocks (feeds, accounts, passkeys, OIDC, multiple locales, mobile apps, MCP servers) are recorded `not-applicable` with their unmet condition — never scored pass or fail.
+Audit checklists across ten categories (709 deduplicated entries) for consumer-facing public websites: marketing sites, publications, and self-service surfaces. Admin dashboards, internal tools, authenticated line-of-business apps, and APIs-as-products are out of scope. Conditional blocks (feeds, accounts, passkeys, OIDC, multiple locales, mobile apps, MCP servers) are recorded `not-applicable` with their unmet condition — never scored pass or fail.
 
-For live spec lookups, delta checks (`get_changes`), or MCP-driven audit planning (`audit_url`), use the `specification-website` skill.
+Treat The Website Specification as a curated reference alongside primary standards (IETF, W3C, WHATWG, WCAG): do not demote formal-standard `Avoid` issues if absent from a topic index, distinguish community conventions (such as `/llms.txt`) from formal standards, and verify TLS/subdomain readiness before strict HSTS or preload.
 
 ## The bar
 
@@ -24,7 +24,7 @@ Never silently upgrade a `recommended` or contextual item to `required` in sever
 
 1. **Confirm target.** Consumer-facing public site only; lock the canonical HTTPS origin (`AR-42`) before sampling.
 2. **Preflight exclusions.** Enumerate and exclude logout, delete, checkout, webhook, and other state-changing URLs upfront before any probing.
-3. **Plan.** If `specification-website` MCP is reachable, pull `audit_url` and `get_checklist` (`required`, plus `recommended` for deep audits) and check `get_changes`; otherwise walk `references/<category>.md` in order.
+3. **Plan.** If the Website Specification MCP is reachable, pull `audit_url` and `get_checklist` (`required`, plus `recommended` for deep audits) and check `get_changes`; otherwise walk `references/<category>.md` in order.
 4. **Sample.** Record in the report: homepage, one page per major template, one page per locale (if multilingual), sitewide probes (`robots.txt`, sitemap, `/.well-known/`), a real 404 URL, one redirect chain, and host DNS/TLS.
 5. **Verify.** Run each entry's verification command; record one finding per failed check with its entry ID.
 6. **Respect conditions & deduplicate.** Mark unmet conditional blocks `not-applicable`. Audit each overlap-map row once, file one finding under the active category, and cross-reference the other IDs.
@@ -87,9 +87,14 @@ Each finding must include: **entry ID + title** (with overlap cross-references),
 | `references/resilience.md` | Error pages, no-JS fallback, service worker, manifest, status page, IPv6 | 34 |
 | `references/i18n.md` | Locale URLs, hreflang, localisation, RTL, formatting, IDN | 61 |
 
+## Live lookups & delta tracking (optional)
+
+When live spec queries or delta tracking are needed (otherwise use the offline `references/<category>.md` tables above):
+- **MCP (preferred):** stateless Streamable HTTP at `https://mcp.specification.website/mcp` (server card: `https://specification.website/.well-known/mcp/server-card.json`, no auth, open CORS). Tools: `search(query, limit?)`, `list_topics({ category?, status?, limit? })`, `get_topic({ slug })`, `get_checklist({ category?, status? })`, `get_categories()`, `get_changes({ since?, type?, limit? })`; prompt: `audit_url(url, focus?)`. Save `latest` from `get_changes()` to re-audit only moved topics on the next run.
+- **Direct HTTP Markdown:** `https://specification.website/spec/<category>/<slug>.md` (or `Accept: text/markdown` on the canonical path), `https://specification.website/llms.txt`, `https://specification.website/llms-full.txt`, and `https://specification.website/.well-known/api-catalog` (optional RFC 9530 `Content-Digest` / `Repr-Digest` verification; degrade gracefully if absent).
+
 ## Pairing
 
-- **`specification-website`** — live spec lookup (`get_topic`, `search`, `audit_url`, `get_changes`).
 - **MDN MCP** — web-platform feature compatibility and Baseline support.
 - **`seo-audit`** / **`programmatic-seo`** — full SEO pass (`SEO-01–SEO-77`) or at-scale templates/sitemaps/IndexNow.
 - **`agent-browser`** / **`playwright-testing`** — read-only browser/axe/focus/consent/BFCache checks (`A1–A88`, `PRV-11–PRV-23`, `I18N-47`, `P-59–P-70`).
