@@ -21,7 +21,7 @@ ai/
 │   ├── test-quality-*/   the 3 test-quality skills, listed below
 │   └── nsh/              Native Shell (nsh.dev) skills, the 7 nsh-* skills listed below
 ├── languages/            cross-harness skill category: language ecosystems
-│   ├── rust/             Rust performance (the 5 rust-* skills) and rust-i18n
+│   ├── rust/             Rust performance (the 9 rust-* skills) and rust-i18n
 │   ├── dart/             flutter-slang
 │   └── typescript/       sveltekit-paraglide, astro-i18n
 ├── product/              cross-harness skill category: product definition
@@ -116,7 +116,7 @@ Every category skill installs for every harness:
 - **rust-simd-crates** (`languages/rust/rust-simd-crates/`): adopt an existing SIMD-accelerated crate (JSON, hashing, compression, UTF-8 validation, base64/hex, CRC, FFT/BLAS, crypto, image codecs, search) instead of hand-writing kernels — crate selection, runtime-vs-compile-time dispatch caveats, feature-flag swaps, and the serde_json → simd-json/sonic-rs migration.
 - **rust-simd-kernels** (`languages/rust/rust-simd-kernels/`): write, port, and debug hand-written SIMD/vector kernels when crates and the autovectorizer are not enough — std::simd / core::simd / wide / pulp, C-intrinsic ports, `#[target_feature]` and runtime dispatch, codegen verification via cargo-show-asm / llvm-mca / LLVM remarks, hardware instruction costs, and real-time audio DSP.
 - **rust-parallel-cache** (`languages/rust/rust-parallel-cache/`): make Rust parallel and cache-friendly at the thread and memory level — rayon pool configuration, work-stealing vs pinned-shard design, false-sharing measurement and padding, cache tiling, NUMA first-touch, Apple Silicon QoS/E-core steering, concurrent maps and hashers, channels, cache eviction, and allocators.
-- **rust-fast-architecture** (`languages/rust/rust-fast-architecture/`): architecture-level speed for whole Rust services — contention math, single-writer actors, lock downgrade at commit, write-behind group commit, adaptive linger, pooling, determinism/deterministic-simulation-testing, the async-runtime chooser, and production case studies.
+- **rust-fast-architecture** (`languages/rust/rust-fast-architecture/`): architecture-level speed for whole Rust services — contention math, single-writer actors, lock downgrade at commit, write-behind group commit, adaptive linger, pooling, determinism/deterministic-simulation-testing, and the async-runtime chooser.
 - **rust-string-perf** (`languages/rust/rust-string-perf/`): string-type selection for Rust — `String`, `Box<str>`, `Arc<str>`, `Cow<str>`, small-string and interning crates, allocation counting, and case-conversion cost.
 - **rust-succinct-structures** (`languages/rust/rust-succinct-structures/`): compact integer sets and frozen-key lookups — roaring vs sorted `Vec` vs bitsets, Elias-Fano, rank/select, perfect hashes, adaptive radix trees, and Morton/Hilbert keys.
 - **rust-service-comms** (`languages/rust/rust-service-comms/`): wire-stack performance for Rust services — HTTP/1.1 vs h2 vs h3, hyper and tonic tuning, codec costs, wire-format choice, `Bytes` discipline, and router and middleware costs.
@@ -124,6 +124,7 @@ Every category skill installs for every harness:
 - **prd-authoring** (`product/prd-authoring/`): staged pipeline for writing or amending a PRD that agents build from, with levels, stable IDs, Given/When/Then acceptance criteria, and lint and critic gates. Per-project niche: installed by `z-project-init` into projects that need it.
 - **site-recon** (`product/site-recon/`): read-only reconnaissance of a public reference website into a discovery pack (archetypes, captures, data model, journeys, gated-area assumptions, parity spec) that a PRD and parity tests are built from. Per-project niche: installed by `z-project-init` into projects that need it.
 - **parity-testing** (`testing/parity-testing/`): reference-parity tests that compare a website clone with a versioned capture of its reference site, covering aria-snapshot structure matching, masked pixel diffs of static chrome, journey replay, per-archetype parity scores, and noise and sensitivity calibration. Per-project niche: installed by `z-project-init` into projects that need it.
+- **web-spec-audit** (`web-spec/web-spec-audit/`): per-category audit checklists (709 entries across 10 categories) and optional live Website Specification MCP/Markdown lookups for consumer-facing websites, with severity model, overlap map, read-only safety rules, and shell verification commands. Per-project niche: installed by `z-project-init` into projects that need it.
 
 ## Install
 
