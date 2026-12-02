@@ -2,7 +2,7 @@
 
 Behaviour under failure: error and maintenance pages with correct statuses, graceful degradation without JavaScript, offline support, PWA manifest, monitoring/status separation, deprecation signalling, Redirect-By, and IPv6.
 
-Source: [The Website Specification](https://specification.website/spec/resilience/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.9, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/resilience/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/resilience/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.9); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/resilience/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — custom error pages · **Recommended** — maintenance pages and 503, graceful degradation, web app manifest, monitoring and uptime, Redirect-By header, IPv6 reachability.
 

@@ -7,7 +7,7 @@ description: Audit consumer-facing websites against The Website Specification (s
 
 Offline audit checklists distilled from The Website Specification (specification.website, by Joost de Valk), which answers one question for consumer-facing sites: *what should a website have?* The spec's content is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and its code is MIT; these checklists are an adaptation of that content and carry that attribution, and the canonical spec pages live under `https://specification.website/spec/`.
 
-The checklists are built from a grep-cited research corpus kept at `.zflow/evidence/specweb/`: 182 files fetched (177 spec pages in `<category>/` folders plus 5 files in `meta/`), distilled per category, and consolidated in `research-report.md`, which holds a verbatim source quote for every entry. All 807 quotes were re-verified by fixed-string grep against the exact local source file each entry cites, and the fetch run recorded zero fetch failures, zero uncovered pages, and zero unverified quotes for every category.
+The checklists were distilled from a research corpus of 182 fetched spec pages (177 in `<category>/` folders plus 5 in `meta/`), with a verbatim source quote for every entry. That corpus is no longer kept in this repo, so the quotes cannot be re-checked here; the verbatim page text in `references/deep/` is the local record.
 
 The live spec is the source of truth when reachable; these references are the offline fallback for planning and scoring. The audit bar comes from the corpus and the spec's statuses, never from personal taste.
 

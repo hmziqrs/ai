@@ -2,7 +2,7 @@
 
 Metadata under `/.well-known/`, IANA-registered except AASA: general serving rules plus per-file contracts for change-password, webauthn, OpenID/OAuth discovery, gpc.json, api-catalog, webfinger, AASA, assetlinks, nodeinfo, and traffic-advice.
 
-Source: [The Website Specification](https://specification.website/spec/well-known/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.5, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/well-known/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/well-known/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.5); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/well-known/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Recommended** — well-known overview, api-catalog.
 

@@ -2,7 +2,7 @@
 
 Making the site legible to AI agents and LLMs: initial-HTML content, llms.txt and markdown source endpoints, per-agent crawler rules, Content Signals, TDMRep, stable URLs, structured data, feeds, Link headers, and the emerging discovery conventions (MCP, A2A, Agent Skills, DNS-AID, ARD, NLWeb, WebMCP, OKF, Schemamap).
 
-Source: [The Website Specification](https://specification.website/spec/agent-readiness/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.6, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/agent-readiness/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/agent-readiness/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.6); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/agent-readiness/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — stable URLs · **Recommended** — agent readiness overview, llms.txt, Markdown source endpoints, robots.txt for AI crawlers, structured data for agents, machine-readable formats, HTTP Link headers for discovery, Agent Skills discovery.
 

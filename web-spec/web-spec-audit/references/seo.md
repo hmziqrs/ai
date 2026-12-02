@@ -2,7 +2,7 @@
 
 The crawlability and indexability contract: robots.txt, XML sitemaps and their extensions, URL structure, redirects, server-side rendering, soft-404 discipline, indexing policy, headings, internal linking, JSON-LD, breadcrumbs, IndexNow.
 
-Source: [The Website Specification](https://specification.website/spec/seo/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.2, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/seo/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/seo/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.2); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/seo/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — redirects, meta robots / X-Robots-Tag, heading hierarchy · **Avoid** — soft 404s · **Recommended** — robots.txt, XML sitemaps, sitemap index files, URL structure, server-side rendering, internal linking, structured data (JSON-LD), breadcrumbs.
 

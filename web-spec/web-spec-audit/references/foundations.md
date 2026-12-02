@@ -2,7 +2,7 @@
 
 Document correctness every page needs before anything else: doctype, language, encoding, viewport, title/description/canonical, favicons, colour scheme, Open Graph, feeds, and the CSS/Popover build-technique pages.
 
-Source: [The Website Specification](https://specification.website/spec/foundations/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.1, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/foundations/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/foundations/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.1); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/foundations/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — Doctype, html lang, meta charset, meta viewport, title · **Recommended** — meta description, canonical URL, favicons and app icons, meta theme-color, meta color-scheme, Open Graph, feed discovery, feed content hygiene, Popover API, CSS anchor positioning, balanced text wrapping, CSS container queries.
 

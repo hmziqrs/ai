@@ -7,7 +7,7 @@ description: Query and apply The Website Specification — a platform-agnostic s
      https://specification.website/.well-known/agent-skills/specification-website/SKILL.md
      (listed in /.well-known/agent-skills/index.json with sha256
      46e263c6c9b1ab557c6616b13293786a2ba1fb88ad425a530e86daf96bd6acad; fetched 2026-11-05;
-     .zflow/evidence/specweb/meta/site-skill.md in the ai repo mirrors the earlier
+     A copy of this file in the earlier research corpus (no longer kept in this repo) mirrors the earlier
      2026-10-17 copy, sha256 7070db105de9efc80aecd3cf5ccf3c232da7116dd182f022ea20e38631127dcd).
      Upstream content CC BY 4.0, code MIT (github.com/jdevalk/specification.website).
      This is the querying/live-lookup half of the spec tooling; the offline audit

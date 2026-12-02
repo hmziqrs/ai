@@ -2,7 +2,7 @@
 
 Field-measured speed (Core Web Vitals at the 75th percentile) and the payload disciplines behind it: images, lazy loading, resource hints, cache-control, validators, Vary/No-Vary-Search, compression, fonts, critical CSS, script loading, HTTP/2+, BFCache, speculation rules, and CSS rendering performance.
 
-Source: [The Website Specification](https://specification.website/spec/performance/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.7, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/performance/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/performance/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.7); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/performance/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — Core Web Vitals, image optimisation, Cache-Control, compression · **Avoid** — HTTP/1.1 workarounds · **Recommended** — lazy loading, preload, prefetch, preconnect, conditional requests, web font loading, critical CSS, script loading, HTTP/2 and HTTP/3, back/forward cache, Vary, No-Vary-Search, Speculation Rules, resource hints overview, scrollbar gutter, dynamic viewport units.
 

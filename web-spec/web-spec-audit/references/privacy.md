@@ -2,7 +2,7 @@
 
 GDPR-grade data practices observable from the outside: privacy-policy disclosures, prior opt-in cookie consent, Global Privacy Control, third-party script discipline, Storage Access API, privacy-respecting analytics, and data minimisation.
 
-Source: [The Website Specification](https://specification.website/spec/privacy/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.8, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/privacy/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/privacy/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.8); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/privacy/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — privacy policy, cookie consent · **Recommended** — Global Privacy Control, third-party scripts, privacy-respecting analytics, data minimisation.
 

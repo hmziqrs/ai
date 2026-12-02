@@ -1,6 +1,6 @@
 # Privacy — deep reference (verbatim spec pages)
 
-Verbatim content of The Website Specification pages for this category, by Joost de Valk and contributors, fetched 2026-10-17 (content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) / code MIT). Added here: this header, the `## <slug>` / `Source:` markers, and `---` page separators. Canonical base: https://specification.website/spec/privacy/. Assembled from the local evidence corpus (.zflow/evidence/specweb/privacy/). Live truth and deltas: the specification-website skill (MCP get_changes). Loaded on demand when a checklist check fails or the full rule text, examples, or cited standards are needed.
+Verbatim content of The Website Specification pages for this category, by Joost de Valk and contributors, fetched 2026-10-17 (content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) / code MIT). Added here: this header, the `## <slug>` / `Source:` markers, and `---` page separators. Canonical base: https://specification.website/spec/privacy/. Assembled from a local evidence corpus no longer kept in this repo. Live truth and deltas: the specification-website skill (MCP get_changes). Loaded on demand when a checklist check fails or the full rule text, examples, or cited standards are needed.
 
 ## analytics-privacy
 Source: https://specification.website/spec/privacy/analytics-privacy/

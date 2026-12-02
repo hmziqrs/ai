@@ -2,7 +2,7 @@
 
 Transport and document hardening: CSP, TLS 1.2/1.3 with modern hardening, HSTS, mixed content, reporting endpoints, security.txt, nosniff, frame protection, Fetch Metadata, cross-origin isolation, Referrer-/Permissions-Policy, SRI, digest fields, Trusted Types, cookie attributes, Clear-Site-Data, and DNS-side assurances (CAA, RPKI, DNSSEC, DANE).
 
-Source: [The Website Specification](https://specification.website/spec/security/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from the local research corpus (`.zflow/evidence/specweb/research-report.md` §2.4, quotes grep-verified against fetched pages); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/security/<slug>/.
+Source: [The Website Specification](https://specification.website/spec/security/) by Joost de Valk and contributors — content [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), code MIT. Distilled from a research corpus no longer kept in this repo (report section §2.4); the live spec is the source of truth. Each entry's slug resolves to https://specification.website/spec/security/<slug>/.
 
 Checklist status (`meta/checklist.md`): **Required** — HTTPS and TLS, HSTS, X-Content-Type-Options, clickjacking protection, cookie attributes · **Avoid** — X-XSS-Protection · **Recommended** — TLS configuration hardening, mixed content, Content Security Policy, security.txt, Referrer-Policy, Permissions-Policy, Subresource Integrity, Reporting API, Fetch Metadata, cross-origin isolation, Trusted Types, CAA records, RPKI.
 
