@@ -31,6 +31,9 @@ that bite) — the launcher plans from that catalogue.
 - Use inline work for a single small task and Explore agents for research.
   Keep requested verification and its round budget attached to the areas
   that can run it.
+  Run every explicitly requested fixed round while the phase remains runnable.
+  Stop early on a clean result when the brief asks for convergence or says
+  "up to N". Report a failed or blocked round with the actual number run.
 
 ## The flow — three steps, that is all
 

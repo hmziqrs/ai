@@ -33,6 +33,8 @@ Compare against versioned captures. Pin the Playwright package and browser revis
 
 Before all measurements, verify the document status and final URL against the route contract. `page.goto()` can return a 200 from a fallback or login page after following redirects. Compare the final pathname and relevant query parameters on the expected origin. Walk `response.request().redirectedFrom()` to require the declared hop sequence when redirects are part of the contract. Missing response, wrong status or destination, or failed readiness fail the test before any snapshot comparison.
 
+Require a route-specific ready control inside `main` before comparing shared chrome. A generic heading can also appear on a login page served at the requested URL. If loading uses an opacity animation, wait for the route's explicit settled state, such as `aria-busy="false"` on a region that sets `aria-busy` during loading and an enabled primary action. Test a same-URL fallback and a loader that never settles. Both must fail before shared chrome is scored.
+
 ```ts
 // tests/parity/playwright.config.ts
 import { defineConfig } from '@playwright/test';

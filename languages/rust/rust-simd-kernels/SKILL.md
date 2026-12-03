@@ -56,7 +56,7 @@ pub fn dot<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
     a.iter().zip(b).fold(0.0, |acc, (&x, &y)| acc.algebraic_add(x.algebraic_mul(y)))
 }
 ```
-- **Layout & batch rules**: gathers (`a[idx[i]]`) do not autovectorize and AVX-512 scatter/gather can be 1.75–4× slower — restructure to contiguous/SoA, pass two contiguous slices for ring buffers, split hot/cold state, and size OLAP column batches to `1024–2048` elements (`total vector width × batch <= cache`) with `Vec<u32>` selection vectors.
+- **Layout & batch rules**: LLVM can vectorize indirect loads and stores when its cost model predicts a win. Inspect the generated loop and measure it against contiguous access. Try SoA, two contiguous slices for ring buffers, or splitting hot and cold state. Size OLAP batches against the bytes touched by the hot columns and the effective cache budget. [LLVM gather and scatter vectorization](https://llvm.org/docs/Vectorizers.html#scatter-gather)
 - **Audio/DSP kernels**: process planar (interleave only at device boundary), flush denormals once at setup (FTZ+DAZ or per-block `is_subnormal()`), and size blocks for lane width / FFT (`references/audio-dsp.md`).
 - **Comparator-generic kernels**: when branches/generics block lanes, buy ILP with branchless code (`ipnsort` pattern).
 - **Production kernel shapes (`references/intrinsics.md`)**: L2/L3 offset-table lookups, 128 B token-position bitmaps + `TZCNT`, NEON nibble-split `vqtbl1q_u8` + `vmull_p64`, AVX-512 `vpcompressd` to register + overlapping store, fixed-size `&[u32; 128]` branchless binary search (`cmov`), and `B=12` register-budgeted FFT columns.
@@ -72,8 +72,8 @@ pub fn dot<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
 - **Compute-bound**: x86 F16C is conversion-only (needs AVX-512 FP16 for `f16` math); `aarch64-apple-darwin` enables `dotprod` and `fp16` by default (`vfmaq_f16` stable 1.94, `vdupq_n_f16` still nightly). Pre-VNNI x86 `VPMADDUBSW` saturates without 7-bit range reduction.
 
 ## When to stop CPU SIMD and move to GPU
-Gate on **arithmetic intensity** (`FLOPs / bytes`): below ~10 FLOPs/byte, kernels are memory-bound and GPU speedup caps at bandwidth ratio (~5× discrete, ~2× integrated).
-- **Break-evens (depend on host-device transfer and kernel-launch overhead)**: roughly ~800k–1.2M elements (~4 MB) discrete or 2–4M integrated (e.g., WebGPU dispatch ~0.03–1.1 ms, PCIe ~0.2 ms/4 MB; CUDA launch ~10 µs). GEMM vs 8-thread CPU BLAS (workload-dependent): `64×64` → CPU wins; `128×128` → ~1.2×; `2048²` → ~22×. Unified memory (e.g., Apple Silicon) removes PCIe transfer tax.
+Estimate **arithmetic intensity** (`FLOPs / bytes`) at the memory boundary that limits the kernel. The balance point depends on the target's compute rate and bandwidth. [GPU roofline guide](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline-charts)
+- **Break-even**: compare end-to-end CPU and GPU latency over representative input sizes. Include upload, launch, synchronization, and readback where applicable. Measure device-resident batches separately when the application can reuse buffers. Unified memory can still incur synchronization and shared-bandwidth costs.
 - **Route map**:
 
 | Target | Pick | Notes |
@@ -93,7 +93,7 @@ Gate on **arithmetic intensity** (`FLOPs / bytes`): below ~10 FLOPs/byte, kernel
 | `algebraic_add` / `algebraic_mul` | **1.98** | Stable FP reassociation + FMA |
 | `core::simd` / SVE / SME / AMX / AVX10 / RVV | **nightly** | `#86656`, `#145052`, `#150244`, `#126622`, `#138843`, `#150257` |
 
-- **x86_64 baseline** is `sse2` only (~15% non-gaming CPUs lack AVX2): use `is_x86_feature_detected!` runtime dispatch (cached once) or `x86-64-v3` if fleet permits.
+- **x86_64 deployment**: check the chosen target's default features with `rustc --print cfg --target <triple>`. Gate AVX2 with `is_x86_feature_detected!` and cache dispatch, or raise the shipping CPU floor to `x86-64-v3` after verifying the fleet.
 - **Double-pump map (`references/hardware-costs.md`)**: Zen 4 double-pumps 512-bit over 256-bit; Zen 5 desktop/server is full 512-bit except stores; **Zen 5 mobile is 256-bit**; consumer Intel Lion Cove & E-cores have no AVX-512 (E-cores double-pump AVX2).
 - **Permutes & denormals**: cross-lane `vpermd` is cheap on Zen 4/5 & Apple NEON (`TBL`/`ZIP` near-free), half-rate on Intel ICL–MTL P-cores; `vhaddps` is always slow (use vertical-add + extract after loop). Denormals cost 124–284 cycles on pre-Skymont Intel cores; Skymont & Zen have fast paths.
 

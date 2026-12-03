@@ -81,6 +81,8 @@ try (NshTrust trust = new NshTrust(new File(activity.getFilesDir(), "nsh"))) {
 
 Requests must pass **both** `nsh.json` `"capabilities"` and host grants. Known top-level keys: `network`, `webview`, `statusBar`, `clipboard`, `picker`, `speech`, `openUrl`, `process`, `fs`, `host`.
 
+Keep grants in host-owned policy for the app ID. Reapply the existing validated grant before activating an update, including after a signer rotates. A package manifest requests access and a certificate authorizes signing. Expanding a grant requires a separate host policy decision.
+
 ```json
 "capabilities": {
   "network": { "hosts": ["*.cdn.<host>"], "http": [{ "host": "<api-host>", "methods": ["GET"], "pathPrefix": "/v1/" }] },
@@ -103,7 +105,7 @@ Packages built for an older runtime run on newer hosts. Unknown capabilities in 
 | CLI trust | `nsh verify <package> --root <root.pub>` accepts an intact fixture. Modified bytes, a foreign root, and an old key with `--revocations <list>` are rejected. Exercise a certificate outside its permitted app ID or signing window. |
 | Persistence and health | With a single host state directory, accept build N, restart, and reject N–1. Verify the backend-specific acceptance timing with a broken first frame and then a higher authorized repair built from known-good code. Watch that the current screen or bundled fallback behaves as configured. |
 | Revocation and offline | Try old, invalid, and expected newer revocation lists, then restart with the same state. Exercise offline with an eligible cached package, stale cached state, and already-revoked content. A refused list or stale network cache cannot enable a new package. |
-| Capabilities and limits | Exercise denied undeclared or ungranted operations in the hardened Release host. A malformed grant fails before acceptance. Assert the native handler sees no denied call. Run a limit fixture with a deliberately small budget. |
+| Capabilities and limits | Rotate the signer and activate a higher build requesting both an existing granted operation and a new one. The existing operation still works, the new operation is denied, and its native handler sees zero calls. A malformed grant fails before acceptance. Run a limit fixture with a deliberately small budget. |
 
 - [ ] `root.secret` is offline; `*.secret` is git-ignored; `root.pub` is bundled in the host.
 - [ ] Certificates use narrow `--apps` patterns and <=365 days; every release raises `build` and runs `nsh verify --root`.

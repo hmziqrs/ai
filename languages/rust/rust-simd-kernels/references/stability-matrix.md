@@ -14,7 +14,7 @@
 | 1.98 | `vdotq_s32` (`dotprod`) & **`algebraic_add/mul` (stable FP reassociation + FMA)** |
 
 ## Target baselines (`rustc --print cfg`)
-- **x86_64**: `fxsr, sse, sse2` only (~15% non-gaming CPUs lack AVX2; Steam survey: ~95% AVX2, ~24% AVX-512F). Raise floor via `-C target-cpu=x86-64-v2/v3/v4` only if fleet matches (RHEL 10 requires v3; Win 11 24H2 ~v2).
+- **x86_64**: inspect the target's feature defaults with `rustc --print cfg --target <triple>`. Raise the floor with `-C target-cpu=x86-64-v2`, `v3`, or `v4` when the deployment's supported CPU inventory allows it. For a mixed fleet, dispatch optional extensions at runtime.
 - **i686**: SSE2 required since 1.86/1.87 (use `i586-*` for pre-SSE2).
 - **aarch64**: NEON mandatory. `aarch64-apple-darwin` enables `dotprod`, `fp16`, `aes`, `crc`, `sha2`, `sha3` by default; `aarch64-unknown-linux-gnu` enables `neon` only.
 - **wasm32**: no SIMD by default, no runtime detection (unsupported features fail load-time validation, not UB).
