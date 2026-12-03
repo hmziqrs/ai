@@ -33,15 +33,21 @@ Measure where the lock is and how long it is held before sharding or adding lock
 
 ## Transferable architectural techniques
 
-1. **Early lock release via downgrade**: enqueue durability work while holding the write lock, then downgrade write→read so subscription evaluation sees committed state alongside other readers (next writer still waits for read guard).
-2. **Write-behind group commit (never hold hot locks across I/O)**: inside the lock, `send_blocking` onto a **bounded** `async_channel` and return; a background actor drains with `recv_many`, writes on `spawn_blocking`, issues **one `flush_and_sync` per batch**, and publishes the durable offset via `watch`. Hold client acks until the durable offset passes them.
+1. **Early lock release**: capture an immutable snapshot or event under the write lock and evaluate subscriptions outside it. Use write→read downgrade only if the evaluation needs a shared view under the same guard. The next writer waits until that guard drops. Define whether subscribers see accepted or durable state.
+2. **Write-behind group commit**: reserve capacity on a bounded queue before locking (e.g. Tokio `Sender::reserve().await`). Assign the sequence and enqueue with `Permit::send` in the synchronous ordered section. Cancellation before acceptance leaves state untouched. After acceptance the writer owns completion. Drain batches in a background actor, move blocking I/O off the executor, and publish the durable offset only after sync succeeds. Acknowledge through that offset and propagate writer failure to waiters. Test a saturated queue and sync failure.
 3. **Partition cores by class (workload-dependent heuristic)**: e.g., reserve IRQ cores (2), then split DB (1/8), Tokio worker (4/8), and rayon (1/8) according to your CPU profile; pin only on large core counts (e.g., ≥10 cores—measure first) and never on macOS.
 4. **Keep async/fibers off the fast path**: run hot reducers synchronously; reserve async engines for suspending ops and pool 2 MiB fiber stacks in a `crossbeam::ArrayQueue`.
 5. **Precompute layouts, then `memcpy`**: precompute fixed-row offsets (`StaticLayout`) to turn serialization into `copy_from_slice` runs. For write-once caches, use `Box<[T]>`/`Box<str>`, pack `u16` offsets + bitflags, box only rare-huge enum variants, or pack immutable payloads into one length-prefixed `Box<[u8]>` via a reusable scratch buffer (Cloudflare: 953 → 420 B/entry).
-6. **Adaptive linger & refcount fanout**: start worker batching at ~25 µs linger doubling to ~200 µs under load; refcount-share one encoded broadcast buffer across subscribers instead of encoding per client.
+6. **Batching & refcount fanout**: tune the batching window against the latency budget and share one encoded buffer across subscribers. Give each client a bounded queue, and decide whether saturation drops a replaceable update or disconnects a client that must replay or resync. Apply that policy outside the state lock.
 7. **Pool hot allocations & identity-hash**: use 64 KiB page freelists, pooled 4 KiB `BytesMut`, `jemalloc` (`prof:true,prof_active:false`), `nohash_hasher` for integer keys, and `SmallVec`.
 8. **Colocate compute & share by `Arc::clone`**: move logic into the data process (200 µs → 100 ns) and hold registry locks only long enough to `Arc::clone` the handle (wgpu arcanization: -45% frame time), reading outside the lock.
 9. **Determinism & priority polling**: keep I/O, clocks, and RNG out of handlers for deterministic simulation testing; use `select_biased!` when rare expensive confirmation can be starved by cheap scanning (Zed: 16.8 s → 32 ms first-match).
+
+### Verification for canceled or retried writes
+
+- Persist enough request identity and result information to deduplicate a retry after restart. The same ID and payload reuse the accepted result or wait for its completion. A different payload with the same ID is a conflict. Make the retention window explicit if IDs expire.
+- If append or sync fails, stop admission and notify waiters that the outcome is uncertain until replay. An I/O error cannot prove the record is absent. Do not advance the durable offset, emit durable-only events, or report a definitive rollback without recovery evidence.
+- With a controllable writer, fill the admission queue and cancel one waiter before acceptance, then cancel another after enqueue. Assert the first leaves no state and the second commits once. Replay repeated IDs, fail the sync, and stall a subscriber to verify acknowledgments and publishers behave independently. Measure queue wait, sync time, end-to-end p99 and progress of fast subscribers at the same offered load.
 
 ### Contrast: SpacetimeDB vs TigerBeetle
 
@@ -81,7 +87,7 @@ rt.block_on(async move {
 ### Tokio tuning & cancellation
 - Keep `<10–100 µs` between `.await`s: CPU → `rayon`, sync I/O → `spawn_blocking` (512-thread cap), forever tasks → `std::thread`. Never `block_on` inside async or `block_in_place` on `current_thread`.
 - Coop budget is 128 ops/tick; `BufReader`/`BufWriter` avoids unbuffered syscall overhead; `watch`/`broadcast` wake *all* waiters.
-- **Cancel safety**: `recv`, `read`, `accept` are safe; `read_exact`, `write_all` lose data; `Mutex::lock`, `Semaphore::acquire` lose queue position. Use `Sender::reserve` / `write_all_buf` with `Cursor`. Avoid `select!` over `&mut future` + `.await` (Futurelock). Note: `io_uring` breaks drop-to-cancel.
+- **Cancel safety**: check the concrete API. Tokio `mpsc::Receiver::recv`, `AsyncReadExt::read`, and `TcpListener::accept` are cancellation-safe. `read_exact` and `write_all` can make partial progress before a cancelled attempt. Track progress with a persistent buffer or cursor. Pending lock/acquire/reserve futures lose queue position when cancelled. Dropping an `io_uring` future may leave kernel I/O pending, so follow the runtime's buffer-ownership contract.
 - Diagnose with `tokio-console`; keep `test-util` out of release deps.
 
 ## Parse vs zero-copy & JIT rules

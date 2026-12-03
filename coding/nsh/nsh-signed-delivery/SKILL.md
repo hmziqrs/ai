@@ -25,12 +25,13 @@ Raise `build` in `nsh.json` on every release. Always pass `--root` to `nsh verif
 
 ```bash
 nsh publish App.tsx --key keys/release.secret --cert keys/release.cert
-nsh verify .nsh/out/com.example.quotes-2.nshpkg --root keys/root.pub
+nsh verify .nsh/out/dev.example.quotes-2.nshpkg --root keys/root.pub
 ```
 
 - **Publish flags:** `--min-runtime <ver>` (or `minRuntime` in `nsh.json`; defaults to CLI version), `--source-map file|none` (default `package` embeds original source!), `--strip-debug` (removes stack positions). Re-signing (`nsh publish ci.nshpkg ...`) produces a new SHA-256.
-- **Verification order on device:** cert chains to trusted root -> release key not revoked -> package signature -> cert covers app id & signing time -> min runtime -> file hashes -> package not revoked -> `build` >= highest accepted. Refused packages leave the running app intact.
+- **Signature, acceptance, health:** First authenticate the certificate against a trusted root, verify its app ID and signing-time scope, and check the package signature, runtime compatibility, file hashes, and active revocations. Next enforce the persisted `build` high-water mark for this app ID. Finally observe startup and first-frame health in the host. A signed package can meet the trust checks and still crash at startup. Cryptographic refusal leaves the running app intact.
 - **Revoking:** Always `--extend` the last list with a higher `--sequence` (old lists cannot replay). If a release key leaks: revoke key, `keygen` + `certify` replacement, raise `build`, publish replacement before shipping the revocation list.
+- **Freshness and offline use:** Keep the applied revocation state across restarts. Confirm the expected list applied before accepting a new download, including CDN-cached downloads. An idempotent repeat requires evidence that the exact authenticated list is already applied. If freshness cannot be confirmed, deny new activations. Cached content may continue only while allowed by an explicit freshness window and local revocation state. Reject known-revoked or stale packages and use trusted bundled content when no cached package qualifies. A package signature does not establish revocation freshness.
 
 ```bash
 nsh revoke --root keys/root.secret --extend revocations.json --key a8c8b08365db0600 -o revocations-2.json
@@ -38,7 +39,7 @@ nsh revoke --root keys/root.secret --extend revocations.json --key a8c8b08365db0
 
 ## Loading in the Host
 
-Verify off the UI thread; load on it. Set limits and grants before loading.
+Verify off the UI thread and dispatch activation on it. Set limits and validate grants before the acceptance call. Serialize update attempts for each app ID so the checked trust policy, host grants, package handle, and health result belong to the same attempt.
 
 ```swift
 // iOS (Delivery.swift)
@@ -46,24 +47,35 @@ let trust = try NshTrust(stateDirectory: support.appendingPathComponent("nsh"))
 try trust.addRoot(rootPublicKey)
 if let revocations { try trust.updateRevocations(revocations) }
 app.limits = NshLimits(memoryMB: 128, callBudget: 1, maxNodes: 50_000)
-try app.grantCapabilities(#"{ "network": { "hosts": ["<api-host>"] } }"#)
+try app.grantCapabilities(#"{ "network": { "hosts": ["api.example.test"] } }"#)
 let info = try await app.loadPackage(at: downloaded, trust: trust)
 ```
 
 ```java
-// Android (Delivery.java — call Trust/openPackage off UI thread, runPackage on UI thread)
-NshTrust trust = new NshTrust(new File(activity.getFilesDir(), "nsh"));
-if (!trust.addRoot(rootPublicKey)) throw new IllegalStateException("invalid root key");
-if (revocations != null && !trust.updateRevocations(revocations)) Log.w("nsh", "revocation not applied");
-NshPackage pkg = trust.openPackage(downloaded); // throws RefusedException; running app stays intact
-activity.runOnUiThread(() -> {
-    nsh.setLimits(128, 0, 0, 1000, 50_000);
-    nsh.setGrantedCapabilities("{ \"network\": { \"hosts\": [\"<api-host>\"] } }");
-    nsh.runPackage(pkg);
-});
+// Android (Delivery.java) — UI thread before scheduling the update.
+nsh.setLimits(128, 0, 0, 1000, 50_000);
+if (!nsh.setGrantedCapabilities("{ \"network\": { \"hosts\": [\"api.example.test\"] } }")) {
+    throw new IllegalStateException("invalid host capability policy");
+}
+
+// Background task scheduled after the UI setup above.
+try (NshTrust trust = new NshTrust(new File(activity.getFilesDir(), "nsh"))) {
+    if (!trust.addRoot(rootPublicKey)) throw new IllegalStateException("invalid root key");
+    // The caller checks offline freshness for any cached list already applied.
+    if (newRevocations != null && !trust.updateRevocations(newRevocations)) {
+        throw new IllegalStateException("new revocation list was not applied");
+    }
+    NshPackage pkg = trust.openPackage(downloaded);
+    activity.runOnUiThread(() -> {
+        try (NshPackage packageToRun = pkg) {
+            if (!activity.isDestroyed()) nsh.runPackage(packageToRun);
+        }
+    });
+}
 ```
 
-- **Acceptance catch:** iOS/Android `openPackage` records the new `build` immediately (no rollback). GPUI can verify first and accept after first frame.
+- **iOS and Android:** Swift `loadPackage` and Android `openPackage` verify and record the accepted `build` before health can be known. A failed first frame cannot make a lower build eligible. Forward-repair by publishing known-good code as a higher build signed by a currently authorized key. Use a trusted bundled fallback if the host supports it and preserve the trust state across failure and restart.
+- **GPUI:** Use `verify_package` then `run_package` and observe the first frame or another explicit health signal before `accept_package`. If health fails, keep the previous eligible content and do not accept the failed candidate. Sustain the same monotonic high-water policy for later activations.
 
 ## Capabilities, Limits & Hardening
 
@@ -86,8 +98,16 @@ Requests must pass **both** `nsh.json` `"capabilities"` and host grants. Known t
 
 Packages built for an older runtime run on newer hosts. Unknown capabilities in a newer package are ignored (never widened); for host grants, do not assume uniform whole-grant fallback across runtime versions—validate and reject unknown keys explicitly (e.g., check `grantCapabilities` / `setGrantedCapabilities`). Include `default` in `switch` on `platform.os` or states, and test against `--min-runtime`.
 
+| Verification | Required evidence |
+|---|---|
+| CLI trust | `nsh verify <package> --root <root.pub>` accepts an intact fixture. Modified bytes, a foreign root, and an old key with `--revocations <list>` are rejected. Exercise a certificate outside its permitted app ID or signing window. |
+| Persistence and health | With a single host state directory, accept build N, restart, and reject N–1. Verify the backend-specific acceptance timing with a broken first frame and then a higher authorized repair built from known-good code. Watch that the current screen or bundled fallback behaves as configured. |
+| Revocation and offline | Try old, invalid, and expected newer revocation lists, then restart with the same state. Exercise offline with an eligible cached package, stale cached state, and already-revoked content. A refused list or stale network cache cannot enable a new package. |
+| Capabilities and limits | Exercise denied undeclared or ungranted operations in the hardened Release host. A malformed grant fails before acceptance. Assert the native handler sees no denied call. Run a limit fixture with a deliberately small budget. |
+
 - [ ] `root.secret` is offline; `*.secret` is git-ignored; `root.pub` is bundled in the host.
 - [ ] Certificates use narrow `--apps` patterns and <=365 days; every release raises `build` and runs `nsh verify --root`.
 - [ ] Revocation lists `--extend` the previous list and are fetched/applied before `openPackage`.
 - [ ] Third-party manifests declare capabilities (reviewed), host sets grants + limits before load, and no sensitive native components are registered.
 - [ ] Releases are tested with `nsh test` or packaged builds (hardened), not just `nsh run`.
+- [ ] Verify an intact fixture with `nsh verify <package> --root <root.pub>`. Confirm rejection of a modified package, a package from a different root, and the old key after supplying `--revocations <list>`. A certificate must cover the package's **signing time**. Separately test denial of a newly requested host capability in the running host.

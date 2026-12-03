@@ -46,10 +46,11 @@ probing or silent dropping.
 
 ## Select artifacts from evidence
 
-Inspect target manifests (`Cargo.toml`, `src-tauri/Cargo.toml`, `tauri.conf.json`/`json5`/`Tauri.toml`, `package.json`,
+Inspect target manifests in each relevant workspace package (`Cargo.toml`, `src-tauri/Cargo.toml`, `tauri.conf.json`/`json5`/`Tauri.toml`, `package.json`,
 `wrangler.toml`/`json`/`jsonc`, `cloudflare.config.ts`, `svelte.config.*`, `astro.config.*`, `nsh.json`, `pubspec.yaml`), using active source
 only when manifests are insufficient (exclude vendor/generated/restricted dirs). Combine matching rows, deduplicate by identity, and explain
-selections. Read selected agents' skill routing to resolve dependencies and compatible versions.
+selections. Record which manifest path and dependency or config triggered each row. Resolve declared workspace dependencies through their
+workspace root. Deduplicate artifacts across packages, and read selected agents' skill routing to resolve dependencies and compatible versions.
 
 | Stack / task | Project agents (omit `.md`) | Domain skills and conditions |
 |---|---|---|
@@ -104,25 +105,38 @@ Use the user's `hmziqrs/ai` path or current workspace if it is that repo; otherw
 (`--no-checkout`) and materialize only permitted active paths (never restricted dirs). Never switch/reset a user's checkout; use a separate
 restricted checkout if a different revision is needed. Initialize/add with an existing snapshot defaults to its recorded commit; update and fresh
 init default to HEAD. Audit defaults to the snapshot's recorded commit (or requested revision/HEAD for upgrade previews) without cloning; if no
-permitted source or matching commit is available, compare disk to snapshot hashes and report source checks unavailable. Record `rev-parse HEAD` /
-`--short=7 HEAD`, and compute `sourceDirty` via `git -C <aiRepo> status --porcelain -- <selected-active-source-paths>` (skip on empty selection
-per D5). Note dirty/untracked baselines (commit + file hashes) and restart if selected source changes mid-run.
+permitted source or matching commit is available, compare disk to snapshot hashes and report source checks unavailable. Verify the source
+identity (requested known checkout or canonical upstream), then use `git -C <aiRepo> rev-parse <selected-revision>^{commit}` and its short form.
+For working-copy sources compute `sourceDirty` from `git -C <aiRepo> status --porcelain --untracked-files=all -- <selected-active-source-paths>`
+(skip on empty selection per D5). Keep exact source bytes or digests for planning, and recheck them before copying.
 
 ### 2. Read the snapshot and build a file-level change plan
 Read [references/snapshot.md](references/snapshot.md). Validate schema, paths, and absence of restricted/retired paths before accessing targets
-(block and report on unknown schemas/unsafe paths). Compare **old snapshot, current disk, and desired source** across every owned file (including
-references, scripts, assets) in selected active folders. Auto-replace/remove only when disk matches recorded baseline; prompt on local
-modifications, untracked collisions, local deletions, or unowned existing installs (adopt if identical in plan). Remove obsolete active managed
-files without recursively deleting folders or untracked files. Retaining prior selections is default unless removal is requested. Include Step 3
-checks in the plan; resolve all conflicts before Step 4.
+(block and report on unknown schemas/unsafe paths). Compare **recorded digest, destination digest, and desired source digest** for each
+affected active file, including references, scripts, and assets:
+
+| Evidence | Disposition |
+|---|---|
+| Managed destination matches its baseline | No-op if desired bytes match. Otherwise plan the authorized replacement or removal. |
+| Managed destination differs from its baseline, or is missing | Preserve the local edit or deletion. Record the conflict and original baseline. |
+| Destination exists with no baseline | Preserve it as unowned. An identical file is eligible for explicit adoption without copying. |
+| Destination and baseline are both absent | Plan a regular-file copy if selected and authorized. |
+
+Retain prior selections unless removal is requested. Reconcile obsolete active managed files only where their ownership and digest match. Include
+Step 3 in the plan. Without overwrite or adoption authorization, retaining the affected paths is the default resolution. Continue with independently
+authorized changes whose dependencies and source provenance are verified. For example, a clean managed file can be updated while another file
+keeps a local edit if the retained file's recorded baseline matches its bytes at the target source revision. If the target source also changed
+the retained file, defer the bundled revision update when a single-source snapshot would misstate provenance. Report which writes can proceed and
+which are blocked. In a plan-only request, state expected effects and assumptions without applying them.
 
 ### 3. Resolve external dependencies
 Check agent routing + available-skills index, verifying actual files and versions on disk. If an artifact's declared version scope sits outside
 the project's range: install if it is the sole candidate, recording observed version vs declared scope in `reason` and warning (never
 block/silent); if multiple candidates share the name, prefer version-compatible ones by precedence (permitted existing source, then agent-named
-upstream), or apply precedence + record-and-warn if none are compatible (ask if tied). In mutating modes, copy required compatible folders to
-`<project>/.agents/skills/` as real files under canonical names verbatim (preserve user-managed copies; record D6 `file://` for local store).
-Scan copied `SKILL.md`s (or source folders in audit mode) for relative sibling refs (`../<name>/…`) on every run; record unresolvable ones as
+upstream), or apply precedence + record-and-warn if none are compatible (ask if tied). Verify the identity and provenance of an observed
+same-name dependency before counting it as installed. Plan required copies to `<project>/.agents/skills/` as regular files under canonical
+names. Preserve user-managed copies and record D6 `file://` provenance for copies from the local store. Execute approved copies in Step 4.
+Scan selected source `SKILL.md`s for relative sibling refs (`../<name>/…`) on every run; record unresolvable ones as
 `missing` with `reason` (treat "when available" refs and D7 baseline skills as observations only). Name collisions with bundled skills require
 user choice recorded as `name-collision`. Never run CLIs, remote installers, or mutate globals; report missing/blocked deps via `readiness`.
 
@@ -130,11 +144,15 @@ user choice recorded as `name-collision`. Never run CLIs, remote installers, or 
 Skip on empty plan (except D2 reconciliation rewrite). Stage outside destination folders; reject symlinked sources or symlinked destination
 ancestors; keep regular copies within target root, preserving executable modes without nesting folders. Recheck affected disk baselines before
 mutation, verify final bytes/inventories, then atomically replace `.zcode/hmziqrs-ai-snapshot.json` last (single `sourceCommit` for all bundled
-artifacts; on failure preserve prior manifest and report partial paths).
+artifacts; on failure preserve prior manifest and report partial paths). Advance `sourceCommit` only when retained bundled baselines and
+verified copies are consistent with that revision. For an applied subset, record verified new digests, retain the original digest for local
+drift, and omit unadopted destinations from managed inventory. Record conflicts as `{path, state, resolution}`. Keep `inventoryComplete` false
+until the full inventory verifies and set `readiness` from required dependency outcomes. A proposed operation does not change installed metadata.
 
 ### 5. Verify and report
-Confirm managed agents are regular files, every managed skill file hashes correctly, no core/harness/global/unrelated files were touched,
-external statuses/`readiness`/`inventoryComplete` are accurate, and repeated no-op runs leave the snapshot and `installedAt` untouched. Report
-mode, target, source commit/dirty status, changed artifacts, `conflicts`, blocked migrations, dependency gaps, and uncovered stacks
+Verify bytes, regular-file types, and executable modes for applied copies. Confirm preserved paths and out-of-scope installations were unchanged,
+and record any retained digest mismatch as drift. Check external statuses, `readiness`, and `inventoryComplete`. A repeated no-op leaves the
+snapshot and `installedAt` untouched. Report mode, target, source commit/dirty status, changed artifacts, `conflicts`, blocked migrations,
+dependency gaps, and uncovered stacks
 (`coverageGaps`). Audits report findings/plan only. After mutating runs, state: **ZCode loads agents at session start — restart ZCode or open a
 new session in `<project>`.** Never launch a workflow or claim runtime verification.

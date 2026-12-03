@@ -1,6 +1,6 @@
 ---
 name: rust-string-perf
-description: Choose Rust string types (String, Box<str>, Arc<str>, ArcStr, CompactString, SmolStr, EcoString, Cow), interning (lasso vs ustr), and case-conversion paths. Covers handle sizes, allocation counting, and SSO heap-path traps.
+description: Choose Rust string representations including boxed and reference-counted strings, ArcStr, CompactString, SmolStr, EcoString, and Cow. Covers interning with lasso or ustr, case conversion, handle sizes, allocation counting, and small-string heap paths.
 ---
 
 # Rust String Performance
@@ -38,9 +38,9 @@ Climb rungs only with a measured reason (`references/string-types.md` has full l
 |---|---|---|---|
 | 1 | `String` | Default owned/mutable string (24-B handle, capacity slack) | — |
 | 2 | `Box<str>` | Frozen/write-once fields, map keys (16-B handle, exact `len` heap block) | You still need to append/mutate |
-| 3 | `Arc<str>` / `ArcStr` | Long-lived immutable value shared across owners (`ArcStr`: 8-B handle, 0-alloc literals) | Short-lived/single-owner; `ArcStr` non-literal clone (~15 ns) is slower than `Arc<str>` (~11 ns) |
+| 3 | `Arc<str>` / `ArcStr` | Long-lived immutable value shared across owners (`ArcStr`: compact handle, 0-alloc literals) | Short-lived/single-owner; compare heap-backed clone costs on your target |
 | 4 | `Cow<'_, str>` | Literal-heavy paths (borrow literal arm, own computed arm) | Owned arm dominates anyway |
-| 5 | SSO (`CompactString` / `SmolStr` / `EcoString`) | Profiler shows allocation-rate pain on **short** strings fitting inline | Strings exceed inline cap: SSO **heap path is slower than `String`** |
+| 5 | SSO (`CompactString` / `SmolStr` / `EcoString`) | Profiler shows allocation-rate pain on **short** strings fitting inline | Strings often exceed the inline limit; measure the heap path |
 | 6 | Interner (`lasso` / `ustr`) | Bounded vocabulary, few uniques, many copies (4-B `Spur` / 8-B `Ustr`) | Unbounded/untrusted input (`ustr` never frees), or before profiling |
 
 ### Ownership & `Cow` Discipline
@@ -48,6 +48,7 @@ Climb rungs only with a measured reason (`references/string-types.md` has full l
 - Struct fields: `String` (or `Box<str>` if frozen); params: `&str`; returns: `String` unless derived from an arg without mutation (then `&str`).
 - Borrowing trades allocations for input residency: in 1,000-record `serde_json` parsing, fully-borrowed `&str` had 13 allocs / 293.4 KB peak (whole input pinned) vs owned `String` 2017 allocs / 82.7 KB vs `SmartString` 19 allocs / 73.8 KB.
 - Byte buffers: avoid `Arc<Vec<u8>>` (two allocs, two dependent loads); use `Arc::<[u8]>::from(vec)`.
+- Look up canonical keys through a borrowed `&str`; allocate an owned key on insertion, not for every lookup. For mixed-case protocol input use a borrowed fast path when already canonical or compare known tokens with `eq_ignore_ascii_case`. Normalize a moved `String` in place with `make_ascii_lowercase` when byte semantics allow it.
 
 ```rust
 // Frozen struct fields: drop capacity word & heap slack
@@ -63,24 +64,25 @@ fn label(code: u16) -> Cow<'static, str> {
 
 - **`lasso` (scoped, staged)**: `Rodeo` (single-threaded) or `ThreadedRodeo` (`multi-threaded` feature) while building, then **freeze** into `RodeoReader` (str<->key) or `RodeoResolver` (key->str, smallest). Keys: 4-B `Spur` (`MiniSpur` 2 B, `MicroSpur` 1 B). Enable `ahasher` (~1.7x faster interning); freeze before wide fan-out to avoid `ThreadedRodeo` contention.
 - **`ustr` (global, never freed)**: 8-B `Copy` handle, precomputed hash (`UstrMap` skips rehashing), NUL-terminated for FFI. First `ustr()` call allocates 64 bins (128 allocs, 8.4 MB zeroed tables + 4 MiB arena). **DoS hazard**: never intern untrusted input—use `existing_ustr()`.
+- Keep fixed protocol vocabularies in enums, static tables or a frozen interner. Handle unknown values per the wire contract; arbitrary allowed values should not grow a global interner. In tests, send repeated known tokens, long inputs and many unique untrusted values and check memory and acceptance behavior.
 
 ## Case Conversion
 
 - `to_lowercase()` has an autovectorized 16-byte ASCII prefix pass (`convert_while_ascii`) and falls back at the first non-ASCII byte.
 - `to_ascii_lowercase()` stays fast on non-ASCII only because it ignores non-ASCII (`"ÄB".to_ascii_lowercase()` -> `"Äb"`). **Pick by semantics**: ASCII methods for protocol tokens/headers, `to_lowercase()` for user text.
-- **Never** use `chars().flat_map(char::to_lowercase)` (~70x slower on ASCII).
+- For Unicode lowercasing, use the string operation when context matters (e.g. Greek final sigma). Lowercasing is not a substitute for an explicit Unicode case-folding or locale-aware contract.
 - Case-insensitive equality: `a.eq_ignore_ascii_case(b)` makes **0 allocs** (vs 2 for `a.to_lowercase() == b.to_lowercase()`) and returns immediately on length mismatch.
 
 ## Negative Results & Traps
 
 Timings below are reference points that vary by target, `rustc`, allocator, and crate version:
 
-- **SSO heap path is slower than `String`**: ~16 ns (`CompactString`), ~23 ns (`EcoString`), ~33 ns (`SmartString` 1.x) vs ~14 ns (`String`).
+- **Short-string benchmarks**: derive byte-length buckets and hit/miss mix from the target workload. Include canonical borrowed hits, owned updates, misses, and lengths below, at, and above inline capacity. Measure from the request's real ownership boundary with non-static inputs. Exclude fixture creation, count allocation/reallocation calls and allocated bytes, and record both handle size/alignment and retained heap. Compare untrusted high-cardinality traffic under the actual admission limits.
 - **`Option<EcoString>` is 24 B, NOT niche-optimized** (grows from 16 B). `Option<CompactString>` keeps 24 B; `Option<SmartString>` grows to 32 B.
 - **Equality speed barely depends on string type**: ~1.9 ns up to 64 B across `String`, `Box<str>`, `Arc<str>`, `CompactString`, `EcoString`.
 - **`CompactString` literal trap**: use `CompactString::const_new("...")` for `&'static str` (0 allocs regardless of length); `CompactString::new` copies into inline/heap.
-- **`String::into_boxed_str()`**: shrinks capacity slack down to `len` in one realloc; `Box::<str>::from(&str)` allocates exact `len` bytes.
-- **`ArcStr` vs `Arc<str>`**: pick `ArcStr` for its 8-B handle or static literals (0 allocs); `Arc<str>` is faster to clone on heap-allocated strings (~10.8 ns vs ~15.3 ns).
+- **`String::into_boxed_str()`**: discards excess capacity and may reallocate if there is slack. `Box::<str>::from(&str)` copies a borrowed string into one owned allocation for a nonempty value.
+- **`ArcStr` vs `Arc<str>`**: compare handle size, static literal usage and heap-backed clone cost for your actual target.
 
 ## Reference Files
 

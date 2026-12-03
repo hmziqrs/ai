@@ -24,10 +24,10 @@ Keep the source's checklist classification when describing a finding.
 
 1. **Confirm target.** Consumer-facing public site only; lock the canonical HTTPS origin (`AR-42`) before sampling.
 2. **Preflight exclusions.** Enumerate and exclude logout, delete, checkout, webhook, and other state-changing URLs upfront before any probing.
-3. **Plan.** If the Website Specification MCP is reachable, pull `audit_url` and `get_checklist` (`required`, plus `recommended` for deep audits) and check `get_changes`; otherwise walk `references/<category>.md` in order.
+3. **Plan.** Select the requested scope and inspect feature signals before running conditional probes. Read the relevant local references or look up their current checklist classifications. Use any live audit service against the target only if its requests stay within the authorized methods, origin, rate, and privacy scope.
 4. **Sample.** Record in the report: homepage, one page per major template, one page per locale (if multilingual), sitewide probes (`robots.txt`, sitemap, `/.well-known/`), a real 404 URL, one redirect chain, and host DNS/TLS.
-5. **Verify.** Run each entry's verification command; record one finding per failed check with its entry ID.
-6. **Respect conditions & deduplicate.** Mark unmet conditional blocks `not-applicable`. Audit each overlap-map row once, file one finding under the active category, and cross-reference the other IDs.
+5. **Verify.** Run the scoped checks using the reference commands as starting points. Record the exact observed evidence for each reported failure. If the brief asks for launch blockers, include only findings with observed blocking impact in the blocker list and retain separately requested conditional coverage. Treat unverified broader impact as unconfirmed.
+6. **Respect conditions & deduplicate.** Use `not-applicable` when public scope establishes the condition is unmet (for example, a brief confirming a static single-language site with no accounts). Use `unconfirmed` when limited evidence makes the condition uncertain. Audit each overlap-map row once and discuss the impact under one finding.
 
 ## Severity model
 
@@ -65,12 +65,18 @@ Checklist status determines audit coverage. Start from the reference check's sev
 
 Auditing is strictly read-only (`GET`/`HEAD` only, zero state changes):
 - Never submit forms, authenticate, create accounts, post comments, commit consent choices, or hit side-effect URLs (including `/logout`, as many servers treat `HEAD` like `GET`).
-- Walk interactive flows (checkout, signup, password reset) observe-and-abort without final submit; mark post-state-change checks `unconfirmed`.
+- Observe interactive flows only through authorized, known-safe public routes and passive inspection. A control can send a request before any final submit. Mark checks requiring unsafe interaction or authenticated state `unconfirmed`.
 - Never force `5xx` or flood for `429`; record only if observed naturally. If read-only checks cannot proceed, stop and escalate.
 
 ## Output format
 
-Each finding must include: **entry ID + title** (with overlap cross-references), **severity** (`high` / `medium` / `low`), **evidence** (exact command + observed status/headers/output, or capture citation), **observed defect + remediation**, and one status label (**verified**, **judged**, or **unconfirmed**). Never report an unrun check as passing. End with a roll-up: audit bar, sampled URLs, counts by severity/status, unrun checks with reasons, and `not-applicable` conditional blocks.
+Lead with the observed symptom and its user impact. Include the scope, severity, proposed remediation, and exact command or capture with the observed status/header/value. Use an entry ID with its human-readable title when mapped to a checklist. Keep overlap IDs in supporting details and avoid assigning IDs to items you haven't verified. Label supplied fixture evidence, newly measured evidence, and proposed probes distinctly. Finish with sampled URLs, severity/status counts, reasons for unrun checks, and `not-applicable` blocks with the evidence for each unmet condition.
+
+### Quick Evidence Patterns
+
+- **Transport:** attempt a certificate-validating GET on the intended launch origin. Record the actual client error if TLS fails. An invalid public certificate that prevents access is a blocker. A probe using a staging trust exception can help isolate the failure, but cannot pass public TLS validation.
+- **CSP:** use the headers from a successful HTML GET and match exact case-insensitive field names. For example, `grep -iE '^content-security-policy(-report-only)?:' headers.txt` shows both values without matching adjacent headers. Interpret `Content-Security-Policy-Report-Only` as reporting, including when it contains `frame-ancestors`. Report missing enforcement separately from a proven material exposure or explicit launch requirement. [W3C CSP3](https://www.w3.org/TR/CSP3/#csp-header)
+- **Manifest:** find a real `rel=manifest` link or an explicitly required install flow before treating absence as a defect. Resolve the actual link against the document base, verify scope, and record a GET status, media type, and JSON shape. A guessed asset URL returning HTML is evidence for that URL only. Use a separate in-scope unused document path to test for a sitewide soft-404. See [resilience checks](references/resilience.md).
 
 ## Per-category references
 

@@ -3,7 +3,7 @@
 ## 1. The `h2` Single-Connection Plateau (`h2#531`)
 
 - In `h2`, one `std::sync::Mutex` per connection guards stream bookkeeping (`Streams { inner: Arc<Mutex<Inner>> }`), and `SendBuffer` nests a second `Mutex`.
-- **Rule**: once one connection plateaus (e.g., ~36k req/s in single-conn benches—measure your workload), spread load across **multiple distinct connections**. `Channel::clone()` shares the same connection; open separate `Channel`s instead. Proxies multiplexing many streams onto one outbound `h2` connection hit this worst.
+- **Topology**: HTTP/2 multiplexes multiple streams over one connection, which can still be limited by peer concurrency, flow control, or shared bookkeeping. A tonic `Channel` clone is another handle to the same buffered service. Compare an intentionally small pool of separate `Endpoint::connect` calls only when those connection limits show up in measurements.
 
 ## 2. `tonic` Runtime, Channel & Buffer Knobs
 
@@ -42,5 +42,5 @@ let ch = ep.connect_lazy();                             // avoid startup connect
 ```
 
 - Check `cargo tree -i h2` to confirm `h2 >= 0.4.16` (0.4.20+ current).
-- When one connection saturates (e.g., ~36k req/s in single-conn benches—measure your workload), build a small pool of distinct `Endpoint::connect` `Channel`s instead of cloning one `Channel`.
+- If one connection saturates, compare a pool of distinct `Endpoint::connect` calls against cloned handles using connection counts, queue time and p99.
 - For >8 cores, benchmark multiple `current_thread` Tokio runtimes (one per core/listener) vs one `multi_thread` runtime.

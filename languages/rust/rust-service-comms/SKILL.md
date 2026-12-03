@@ -18,7 +18,7 @@ Wire-side performance between `poll_write` and decoded handler arguments: HTTP t
 
 1. **Stale `h2`?** Lockfiles pinning `h2 <= 0.4.15` miss lockless flush, byte-wide HPACK tables, and encode-buffer reuse. Check `cargo tree -i h2`; run `cargo update -p h2` (>= 0.4.16).
 2. **Wrong protocol?** HTTP/2 over LAN/loopback can be slower than HTTP/1.1 + keep-alive (check `TCP_NODELAY` too).
-3. **Connection topology**: one `Client`/`Channel` per process. When one h2 connection plateaus (e.g., ~36k req/s in single-conn benches—measure your workload), open **multiple connections** (`Channel::clone` shares one connection).
+3. **Connection topology**: reuse a client per upstream/configuration. One endpoint connection multiplexes many in-flight HTTP/2 streams, and cloning a tonic `Channel` shares its buffered service. Try a bounded pool of independent connections only after measuring stream limits, queue time, or connection-level contention.
 4. **Codec, not framework**: use `#[prost(bytes = "bytes")]` decoded from `Bytes`; flatten hot maps to `Vec<(K, V)>`.
 5. **Buffer discipline**: `split_to(n).freeze()`, never `mem::take` on a reusable buffer.
 6. **Body-wrapping middleware**: `CompressionLayer`/`DecompressionLayer` can stall streams or regress 10x on old versions; check `TCP_NODELAY` first.
@@ -52,7 +52,9 @@ Reference codec baselines (workload-dependent—measure on your payloads):
 | `apache-avro` | 0.41x | 293 | 87 | Schema-registry only (`Value` tax; `u64` -> `Fixed`) |
 | `serde_json` | 1.00x | 1,179 | 438 | Baseline |
 
-- **Zero-copy `prost`**: `bytes` -> `Bytes` decoded from `Bytes` = **0 allocs** (`Vec<u8>` from `&[u8]` = 2 copies; `String` = 1 copy).
+- **Copy cost**: a protobuf `bytes` field mapped to `Bytes` can share the input when the decoder buffer supports it. Profile framing, decoding, and compression separately before changing the codec. Compare CPU, allocated bytes, payload size and p99 on the same small/large and compressible/incompressible traffic.
+- **Localize copies**: profile from incoming frame allocation through decode, mutation, encode, and output buffering. Report allocation sites and bytes copied per message by stage. Measure compression disabled and at the configured level, with the same traffic, and confirm already-compressed payloads avoid a second compression pass. Record message rate, wire bytes, CPU, queue time, and end-to-end p99 in the same runs.
+- **Relays that mutate**: keep and update the parsed message when using a backend that preserves unknown fields. Rebuilding a message from known fields can discard them. Verify with a writer and reader using the newer schema.
 - **`bytes::Bytes`**: O(1) slice/clone/`split_to`/`freeze`, lazy arc promotion on first clone; no internal free-list pool. Coalesce multi-buffer writes into vectored `writev` (hyper gathers up to 64 `IoSlice`s).
 
 ```rust
@@ -67,12 +69,13 @@ let frame = recv_buf.split_to(frame_len).freeze();
 
 - **Routers (reference baselines)**: `matchit` (~38.5 ns/match) vs `actix-router` (linear regex scan over dynamic routes: 12.7 ns static to ~7.5 us 404; nest scopes to shrink scans). Trap: both treat `:param` as literal text (use `{param}`).
 - **Middleware**: `axum::middleware::from_fn` costs ~90–240 ns + 2 allocs/layer (hand-written `Service` = 0 allocs; `Router::layer` adds route boxing). `ServiceBuilder` and tuple `.layer((...))` have identical runtime cost.
-- **Body layers**: upgrade `tower-http >= 0.6.1` for persistent 4 KiB decompression buffers. `tower-http >= 0.5.2` skips SSE (`text/event-stream`) compression by default; still exclude streaming/multipart bodies from `CompressionLayer` (buffers until flush) or verify on older versions.
+- **Body layers**: check the installed `tower-http` version and active predicate. Current `CompressionLayer` defaults skip `text/event-stream`, but custom middleware and proxies can still buffer. Compare event arrival at the same endpoint direct and through the proxy with `curl -N`; test time to first event, idle heartbeat delivery, and slow clients.
+- **SSE**: configure Axum `Sse::keep_alive` below the shortest intermediary idle timeout. Configure the proxy to stream the response (for Nginx, `proxy_buffering off` or an honored `X-Accel-Buffering: no`). Bound queues and define overload behavior: drop replaceable updates or disconnect lagging clients and replay by event ID or require resync. Keep fan-out off the publisher's critical path.
 
 ## Pitfalls
 
 - **`Channel::clone()` does not scale past 1 connection**: all clones share one `h2` `Mutex`; open distinct `Channel`s when throughput plateaus.
-- **`mem::take(&mut buf)` on reusable `BytesMut`**: zeroes capacity and forces re-allocation on every frame; use `split_to(n).freeze()`.
+- **`mem::take(&mut buf)` on reusable `BytesMut`**: replaces the buffer with an empty one. `split_to(n).freeze()` keeps the remaining capacity, while the handed-off frame can hold its prefix alive. Measure retained memory and copies with realistic frame lifetimes.
 - **Missing `pool_timer` on `hyper-util` pools**: idle connections are never reaped without a timer; `reqwest` wires one automatically.
 - **Colon params in `matchit`/`actix-router`**: `:id` is matched literally; use `{id}`.
 - **`sintN` vs `intN` in protobuf**: negative `int32`/`int64` varints always cost 10 bytes (11 with tag); use `sintN` for negative-heavy fields.

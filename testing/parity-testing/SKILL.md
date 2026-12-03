@@ -7,6 +7,8 @@ description: Build and run reference-parity tests comparing a website clone agai
 
 Verify that a clone preserves the reference site's information architecture, layout, components, and interactions—never its copy, logos, or brand assets. Acceptance E2E tests cover behavior without a reference; parity supplements them.
 
+For an interactive reference flow in scope, include a test that performs a recorded user action and asserts its expected result. A heading, visible button, or initial snapshot only verifies the starting state.
+
 ## Verification Ladder & Protected Paths
 
 | Rung | Check | When | Effect |
@@ -27,27 +29,49 @@ Keep all parity assets on **protected paths** enforced by a CI diff check so bui
 
 ## Deterministic Capture & Runner Setup
 
-Compare only against versioned captures (1440, 768, 390 px), never the live site. Checklist before trusting results:
-- [ ] Identical viewports (1440, 768, 390), device scale factor, browser build, OS image, and font files
-- [ ] `document.fonts.ready`, `animations: 'disabled'`, `caret: 'hide'`, pointer parked (`mouse.move(-1, -1)`)
-- [ ] Dynamic regions masked; fixed seed data/dates; wait on data, never fixed sleeps; manifest records metadata & hashes
+Compare against versioned captures. Pin the Playwright package and browser revision, the CI image or OS build, font files with hashes, and the viewport/device scale. Match locale, timezone, color scheme, and motion preference. Seed data and time with agreed fixtures. Wait for a user-visible readiness signal, `document.fonts.ready`, and visible images relevant to the capture. Disable screenshot animations, hide the caret, and park the pointer away from hover-sensitive elements.
+
+Before all measurements, verify the document status and final URL against the route contract. `page.goto()` can return a 200 from a fallback or login page after following redirects. Compare the final pathname and relevant query parameters on the expected origin. Walk `response.request().redirectedFrom()` to require the declared hop sequence when redirects are part of the contract. Missing response, wrong status or destination, or failed readiness fail the test before any snapshot comparison.
 
 ```ts
 // tests/parity/playwright.config.ts
+import { defineConfig } from '@playwright/test';
+
 export default defineConfig({
   testDir: './specs', retries: 0, forbidOnly: true, updateSnapshots: 'none',
   expect: {
-    toHaveScreenshot: { pathTemplate: 'captures/{arg}{ext}' },
-    toMatchAriaSnapshot: { pathTemplate: 'specs/{arg}{ext}' },
+    toHaveScreenshot: {
+      pathTemplate: 'captures/{projectName}/{testFilePath}/{arg}{ext}',
+      animations: 'disabled',
+      caret: 'hide',
+    },
+    toMatchAriaSnapshot: {
+      pathTemplate: 'specs/{projectName}/{testFilePath}/{arg}{ext}',
+    },
   },
-  use: { baseURL: process.env.PARITY_BASE_URL },
+  use: {
+    baseURL: process.env.PARITY_BASE_URL,
+    browserName: 'chromium',
+    deviceScaleFactor: 1,
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  },
+  projects: [
+    { name: 'wide', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'medium', use: { viewport: { width: 768, height: 1024 } } },
+    { name: 'narrow', use: { viewport: { width: 390, height: 844 } } },
+  ],
 });
 ```
 
+Use locale, timezone, and capture sizes from the reference manifest when they differ from this example. Include `projectName` or an equally distinct baseline name so breakpoint captures cannot overwrite each other.
+
 ```bash
 # Capture baselines (reference only) vs Comparison (clone, writes nothing)
-PARITY_BASE_URL=<reference-url> npx playwright test -c tests/parity --grep @pixel --update-snapshots=all --workers=1
-PARITY_BASE_URL=<clone-url> npx playwright test -c tests/parity
+PARITY_BASE_URL="$REFERENCE_URL" npx playwright test -c tests/parity/playwright.config.ts --grep @pixel --update-snapshots=all --workers=1
+PARITY_BASE_URL="$CLONE_URL" npx playwright test -c tests/parity/playwright.config.ts
 ```
 
 `updateSnapshots: 'none'` and `retries: 0` prevent the clone from writing baselines or masking flaky checks. `--grep @pixel` prevents `--update-snapshots=all` from overwriting `.aria.yml` regex patterns with literal text. Mask locators must resolve on both reference and clone (avoid clone-only test IDs).
@@ -67,28 +91,31 @@ Aria snapshots are the primary signal because structure survives content changes
 
 ## Pixel Diff of Static Chrome Only
 
-Diff only static chrome (header, primary nav, footer, layout grid), masking dynamic slots (`mask` option). Playwright's default `threshold: 0.2` is too lax; start near `0.05` and calibrate `threshold` and `maxDiffPixelRatio` / `maxDiffPixels` per region size and font rendering (a small 48px nav strip has a very different pixel denominator than a full-viewport grid, and ratios are computed over the whole image including masked pixels). A vision judge is L6 judged evidence only—never a pass/fail gate.
+Diff specific static chrome regions such as the header, primary nav, or footer. Mask only named nondeterministic slots, such as a changing badge value. Keep headings, controls, and layout edges visible. When a whole area is intentionally out of scope for pixels, capture a narrower region and check the essential structure separately. Calibrate `threshold` and the allowed pixel count or ratio per region. The ratio denominator includes masked pixels. A vision judge is separate supporting evidence.
 
 | Region | Scope | Masked | `threshold` | Max diff ratio |
 |---|---|---|---|---|
 | Header | role `banner` | cart count, account name | 0.05 | 0.001 |
 | Primary nav | navigation named Main | none | 0.05 | 0.001 |
 | Footer | role `contentinfo` | none | 0.05 | 0.001 |
-| Layout grid | first viewport | all content regions | 0.05 | 0.002 |
+| Layout frame | stable container edge or divider | none | 0.05 | 0.002 |
 
 ## Journey Replay
 
-Replay safe `site-recon` journeys (`navigate`, `tabs`, `sort`, `filter`, `paginate`, `modal`, `hover`) using role+name locators in a fresh context. Compare before/after aria snapshots and assert state actually changed when the reference changed:
+Replay safe `site-recon` journeys (`navigate`, `tabs`, `sort`, `filter`, `paginate`, `modal`, `hover`) using role+name locators in a fresh context. Verify the starting state, activate the recorded control, and assert the expected user-visible result. An arbitrary snapshot change can come from unrelated updates. For example, with fixed seed data:
 
 ```ts
-const before = await region.ariaSnapshot();
-await page.getByRole('button', { name: /Sort|Order/ }).click();
-await expect.poll(() => region.ariaSnapshot()).not.toBe(before);
+const rows = page.getByRole('list', { name: 'Results' }).getByRole('listitem');
+await expect(rows).toHaveText(['Beta', 'Alpha']);
+await page.getByRole('button', { name: 'Sort by name', exact: true }).click();
+await expect(rows).toHaveText(['Alpha', 'Beta']);
 ```
+
+Compare the post-action region with the recorded reference structure when available. Keep this gate alongside product acceptance tests.
 
 ## Parity Score per Archetype
 
-Score = `passing checks / all checks in archetype` (one check = one aria template, pixel region, or journey step at one instance/viewport). Example targets: **overall >= 95%** and **per-archetype >= 90%**. Define checks only for elements present in the reference; 0/0 fails, and any failing or skipped check exits non-zero.
+Score = `passing checks / all checks in archetype` (one check = one aria template, pixel region, or journey step at one instance/viewport). Establish the expected inventory before the run. Report percentages for triage. The merge gate still fails on a failed, skipped, or missing required check, including an empty run. Report genuine scope exclusions separately.
 
 ## Calibration: Noise and Sensitivity
 

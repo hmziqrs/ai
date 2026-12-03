@@ -59,13 +59,15 @@ bm.optimize();
 | 1M in 2^24 (5.8%) | **1.1–1.2 ms** | 14.8–14.9 ms | 22.4–23.7 ms | 8.3–9.3 ms |
 | 6.36M in 2^24 (38%) | **0.18–0.21 ms** | 99–104 ms | 396–419 ms | 119–148 ms |
 
-Roaring passes sorted-`Vec` merge between 0.002% and 0.023%, and `foldhash` `HashSet` between 0.023% and 0.6%. Point lookups flip at 4,096 values per 65,536-chunk (6.25%, where array containers become bitmaps). These crossovers are for **uniform-random** `u32` keys; clustered IDs and RLE run compression shift break-evens significantly—always benchmark on your real key distribution.
+In these uniform-random samples, Roaring passes sorted-`Vec` merge between 0.002% and 0.023%, and `foldhash` `HashSet` between 0.023% and 0.6%. The 4,096-value threshold per 65,536-value chunk describes a container representation change. Measure point-lookup crossover separately using your actual hit/miss mix, clustering, and compressed runs.
 
 ## Crate Map & Layout Pattern
 
 - **Bitmaps**: `roaring`, `croaring` (C bindings). Call `RoaringBitmap::optimize()` (not `run_optimize()`, which does not exist in `roaring`) after bulk-inserting clustered runs (converts 8 KiB bitmaps into RLE run containers), or use `insert_range()`.
 - **Rank/select & Elias-Fano**: `sucds` (safe API: `Rank9Sel`, `DArray`, `SArray`), `vers-vecs` (pred/succ, x86 BMI2), `sux` (monotone MPHFs).
 - **MPHFs**: `ph` (runtime: `FMPH` 2.81, `FMPHGO` 2.21, `PHast` 1.93 bits/key), `phf` (compile-time CHD / `ptrhash`, stores keys & checks non-members).
+- **On-disk indexes**: use a documented portable format where available, such as Roaring's format for 32-bit sets. For custom MPHF artifacts, version the format and store hash parameters and checked section offsets/lengths. Validate compatibility, integrity and array bounds before use or memory mapping. Test old format, corrupt/truncated input, reopen, and non-member keys. Keep a rebuild or migration path across algorithm changes.
+- **Benchmark selection**: run candidates on identical seeded key sets and the same recorded lookup sequence. Include sparse and dense containers, random and clustered IDs, and the production negative-query ratio. When unavailable, include hit-only, mixed, and miss-heavy arms and label them synthetic. Measure hit and miss latency separately, set algebra when required, serialized size and loaded resident memory. Include the key or fingerprint storage needed to validate MPHF results. Compare exact answers with a reference set and reopen the saved index before timing its loaded representation.
 - **Tries / Spatial / Text**: `artmap` (concurrent ART, beta), `art` (pre-release), `lindel` (Hilbert+Morton), `morton-encoding`, `fm-index`.
 - **DFA layout pattern (`regex-automata`)**: shrink alphabet into byte equivalence classes and round state stride to a power of two (max 512) so state IDs index via bit-shifts instead of division.
 

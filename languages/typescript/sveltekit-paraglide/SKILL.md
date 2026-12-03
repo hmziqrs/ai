@@ -7,8 +7,9 @@ description: "Localize SvelteKit apps with Paraglide JS (@inlang/paraglide-js v3
 
 Paraglide JS (`@inlang/paraglide-js`) compiles JSON messages into tree-shakable, type-safe ESM functions with localized URLs for CSR, SSR, and SSG. Do not install the deprecated `@inlang/paraglide-sveltekit` adapter.
 
-- **SvelteKit 3 vs 2**: Kit 3 removes `$lib` in favor of `#lib/*` subpath imports with file extensions, and moves `svelte.config.js` options into `sveltekit({ ... })` in `vite.config.ts`. Examples below use Kit 3 (`#lib/...`, `@sveltejs/kit/hooks`); on Kit 2 use `$lib/...` and `@sveltejs/kit`.
-- **v3 `outputStructure`**: defaults to `"virtual-modules"` (no physical `messages/` output; Vitest/Storybook must load the Vite plugin). Use `"message-modules"` for standalone Node scripts. v3 removed `additionalFiles` and `experimentalMiddlewareLocaleSplitting` (`experimentalPerLocaleBuild` fails on SvelteKit).
+- **SvelteKit 3 vs 2**: Kit 3 uses explicit subpath imports. Add `"imports": { "#lib/*": "./src/lib/*" }` to `package.json` and include file extensions. Vite config takes `sveltekit({ ... })` options. Examples below use Kit 3. For Kit 2 use `$lib/...` and import hook types from `@sveltejs/kit`.
+- **`outputStructure`**: Paraglide 3.2.2 defaults to `"virtual-modules"` in Vite dev and build, including Vitest with the Vite plugin. The standalone CLI defaults to `"message-modules"`. Check the installed version or set the mode explicitly. For a Node consumer outside Vite, run `paraglide-js compile --project ./project.inlang --outdir ./generated/paraglide` and import from that directory's `messages.js`, or set `outputStructure: "message-modules"` in the Vite plugin.
+- **Removed and experimental options**: v3 removed `additionalFiles` and `experimentalMiddlewareLocaleSplitting`. In 3.2.2, SvelteKit owns the Vite build hooks that `experimentalPerLocaleBuild` needs. Leave it disabled unless the installed versions explicitly support that combination.
 
 ## Setup
 
@@ -62,8 +63,31 @@ export const handle: Handle = ({ event, resolve }) =>
 import type { Reroute } from '@sveltejs/kit/hooks';
 import { deLocalizeUrl } from '#lib/paraglide/runtime.js';
 
-export const reroute: Reroute = (request) => deLocalizeUrl(request.url).pathname;
+export const reroute: Reroute = ({ url }) => deLocalizeUrl(url).pathname;
 ```
+
+When combining server hooks, put the Paraglide handle before hooks that read the active locale. Keep the original URL available for locale negotiation and let `reroute` select the internal route pathname.
+
+## Standalone Node Consumer
+
+Compile physical ESM in a separate directory so Vite's generated imports cannot leak into a script or overwrite its output. Pin the supported package versions in the lockfile and run the repository's locked install in CI.
+
+```json
+{
+  "scripts": {
+    "locale:report": "paraglide-js compile --project ./project.inlang --outdir ./generated/paraglide --output-structure message-modules && node ./scripts/locale-report.mjs"
+  }
+}
+```
+
+```js
+// scripts/locale-report.mjs
+import { m } from '../generated/paraglide/messages.js';
+
+console.log(m.greeting({ name: 'Reader' }, { locale: 'de' }));
+```
+
+This example assumes the catalog defines `greeting` and includes `de`. Prefer explicit per-call locale in scripts and shared code outside request handling. Use the workspace's ESM configuration and keep both generated directories disposable.
 
 ## Messages, Runtime & Locale Strategies
 
@@ -90,4 +114,5 @@ deLocalizeHref('/de/about');         // "/about"
 - **Never commit/edit `outdir`**: keep `messages/*.json` and `project.inlang/settings.json` in git; `outdir` emits `.gitignore` and is overwritten on compile.
 - **Server `"No locale found"`**: calling `m.*` outside a hook, `load`, or middleware callback fails; keep `AsyncLocalStorage` enabled.
 - **`svelte-check` `Cannot find name 'async_hooks'`**: run `npm i -D @types/node` (do not set `"types": ["node"]` in `tsconfig.json` on Kit 3, or `$app/types` breaks).
-- **Dev/test vs production builds**: Vite compiler output and virtual-module behavior can differ between dev/test and production builds; verify locale routing and message compilation with a production build.
+- **Dev/test vs production builds**: verify locale routing and message compilation with a production build, especially when tests read files from the generated directory.
+- **Verification**: in a clean checkout, prove the Node consumer works before Vite starts, then run type checks and the production build. In an on-demand preview, send overlapping requests for different locales to the same process. Vary cookies or paths according to the configured strategy and assert each response's localized message, `<html lang>`, and direction independently. Follow a cross-locale link and check that destination URL, rendered locale, and document metadata agree after the full load. Add an RTL locale to the fixture when testing direction. Mark proposed checks and observed results separately.

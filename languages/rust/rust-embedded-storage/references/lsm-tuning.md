@@ -4,8 +4,8 @@ Leveled-LSM tuning knobs for `fjall` 3.x (`lsm-tree` 3.1.10) and cross-engine ba
 
 ## Amplification Math & Fanout
 
-- **Worst-case point-read I/O**: `L0_segments + (level_count - 1)`.
-- **L0 discipline**: each unmerged L0 segment adds 1 I/O before blooms are consulted; flush/compact L0 promptly to bound tail read latency.
+- **Candidate tables for leveled point reads**: at most `L0_segments + (level_count - 1)` when tables in each lower level do not overlap. An overlapping L0 table adds a possible probe. Bloom filters can rule it out and caches can serve blocks without disk access.
+- **L0 discipline**: compare L0 depth and compaction backlog with point-read hit/miss p99 and write stalls during steady-state ingestion. Use the engine's per-level metrics or mark unavailable metrics and report indirect evidence.
 - **Level sizing**: `L1 = target_size * l0_threshold`; `Ln = L1 * ratio^(n - 1)`.
 - **Fanout dial**: higher fanout = faster reads, higher write amplification.
   - `fjall` 3.1 defaults: `Leveled`, 64 MiB tables, `l0_threshold = 4` (256 MiB L1), `level_ratio_policy = 10`, 7 levels, 64 MiB memtable.

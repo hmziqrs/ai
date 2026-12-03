@@ -18,6 +18,8 @@ Writing, editing, refactoring, generating, or reviewing code in any language, in
 - **Constraint the code cannot express:** a workaround for an external limitation. Cite an issue or spec only if you verified it. Never invent a link.
 - **Functional directives**, kept with their exact syntax and placement: shebangs, encoding and build tags, lint or type suppressions (`# type: ignore`, `@ts-expect-error`, `#[allow(...)]`), generator markers, and license headers.
 
+A suppression and its justification are separate. Preserve the directive in its effective scope. Put the reason beside it and name the check, precondition, or upstream constraint that makes it safe. Verify that check before strengthening the wording. A cleanup can remove unused suppressions only after a relevant compiler or linter check demonstrates they are unnecessary.
+
 ## Remove
 
 - Narration that restates code, such as "Parse the header" above `parse_header`.
@@ -35,11 +37,13 @@ Aim for 1–3 lines for discretionary notes. Contract and safety docs may run lo
 
 ## Stale and Unclear Comments
 
-If your change makes a comment wrong, update or delete it. For an unclear comment, inspect immediate callers or local history within scope; if its rationale remains unverified, leave it in place and report it rather than deleting on guesswork.
+If your change makes a comment wrong, update or delete it. For an unclear comment, inspect immediate callers or permitted local history. Preserve the note and flag the uncertainty when you cannot establish its rationale.
+
+When correcting a public contract, give the exact replacement wording. Check both the success path and what an error leaves behind before claiming atomicity, partial success, or rollback. For example, if a writer commits each block independently, write “Each block commits independently. If a later block fails, earlier commits remain.” Confirm the claim with an existing check that fails after an earlier block commits and inspects durable state, when that behavior needs verification.
 
 ## Review Mode
 
-When asked to review, report findings with file and line. Edit only when the request authorizes changes.
+When asked to review, report findings with file and line. Edit only when the request authorizes changes. For a comment-only patch, inspect the final diff for changes to statements, annotations, or public behavior. Report compiler or linter results separately from behavior checks and name any checks you could not run.
 
 ## Copy-Paste Rule
 

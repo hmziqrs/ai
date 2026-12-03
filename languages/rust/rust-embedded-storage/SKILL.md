@@ -38,7 +38,7 @@ Choose and tune durable local state in order: (1) **engine** (B-tree vs LSM vs S
 
 Pick the sync rung per write site (`references/durability-fsync.md` has full matrix):
 
-- **fjall `PersistMode`**: `Buffer` (default, OS buffer—survives app crash, **not** power loss) -> `SyncData` (`fdatasync`) -> `SyncAll` (`fsync`, auto on journal rotation). With `manual_journal_persist(true)`, writes are **lost even on app crash** until `db.persist(mode)`.
+- **fjall `PersistMode`**: `Buffer` (default, flush to the OS) → `SyncData` (`fdatasync`) → `SyncAll` (`fsync`, also used on journal rotation). With `manual_journal_persist(true)`, process-crash recovery is not guaranteed until the journal buffer is flushed. [fjall persist modes](https://docs.rs/fjall/latest/fjall/enum.PersistMode.html)
 - **redb `Durability`**: `Immediate` (default, `pwrite` + `sync_data` on commit) vs `None` (**lost even on app crash** unless a later `Immediate` commit follows).
 - **LMDB**: default flushes on commit; `NO_META_SYNC` = ACI-not-D; `NO_SYNC` = **corruption risk on system crash** (ACI-only if FS preserves write order and no `MDB_WRITEMAP`).
 - **SQLite**: default `synchronous=FULL` (preserved under WAL: syncs WAL per commit). `WAL + synchronous=NORMAL` makes checkpoint the only I/O barrier (app-crash safe, recent commits may roll back on power loss).
@@ -64,7 +64,7 @@ wtx.commit()?;
 
 ## LSM Quick Rules
 
-- **Worst-case point-read I/O**: `L0_segments + (level_count - 1)`. Keep L0 shallow.
+- **Leveled point-read candidates**: probe up to all overlapping L0 tables and one table per non-overlapping lower level. Filters and caches affect actual I/O. Measure L0 depth, compaction backlog, and hit/miss tail latency together during sustained writes.
 - **Fanout (`level_ratio_policy`)**: read-amp vs write-amp dial. Higher fanout = faster reads, higher write amp. `fjall` 3.1 defaults: 64 MiB tables, `l0_threshold = 4` (256 MiB L1), fanout `10`, 7 levels, 64 MiB memtable.
 - **Bloom filters (`fjall` 3.1 defaults)**: `0.0001` FPR at L0, `10 bits/key` at L1+. Hash sharing (SHaMBa) keeps per-lookup hashing O(1). Only L0 filters and L0–L1 indexes stay pinned by default.
 - **Compression (`fjall` 3.1 defaults)**: uncompressed L0–L1 data blocks and LZ4 from L2 down (index blocks uncompressed).
@@ -75,7 +75,8 @@ wtx.commit()?;
 - **LMDB format mismatch**: `heed` binds v1 (`0.9.x`); `heed3` binds v3 (`1.0.x`). Existing 0.9 DBs require dump/reload to open in 1.0.
 - **LMDB `NOSYNC` + `MDB_WRITEMAP`**: `NOSYNC` risks DB corruption on OS crash; `MDB_WRITEMAP` drops wild-pointer protection and forbids nested transactions.
 - **macOS `F_FULLFSYNC`**: Rust `sync_all`/`sync_data` and LMDB issue `F_FULLFSYNC` on macOS, while SQLite does not unless `PRAGMA fullfsync = ON`—do not compare sync-heavy macOS timings across engines without aligning barriers.
-- **Unverified power-loss claims**: process-abort tests do not simulate torn writes or lying disk caches; verify engine guarantees before relaxing syncs.
+- **Crash verification**: derive the acknowledgment boundary from the promised failure model. For lossless machine-crash recovery, acknowledge only writes covered by a successful durability barrier. On sync failure, stop acknowledging and reconcile against recovered state. An independent client records acknowledged IDs and expected values. Check that all acknowledged IDs survive, no partially committed transaction is visible, and retrying an unacknowledged ID preserves the operation's semantics.
+- **Two fault modes**: kill the writer before sync, after sync before acknowledgment, and after acknowledgment for process-crash coverage. For machine-crash claims, repeat on disposable storage using abrupt VM termination with controlled virtual-disk caching, or replay marked block-write prefixes onto fresh images with Linux `dm-log-writes`. Reopen each image and compare to the client ledger. Report the engine, filesystem, controller/cache and barrier configuration. A simulated fault validates that setup; hardware power-loss guarantees require evidence about the target hardware. [Linux block-write replay](https://docs.kernel.org/admin-guide/device-mapper/log-writes.html)
 
 ## Reference Files
 

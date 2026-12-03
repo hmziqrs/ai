@@ -1,17 +1,17 @@
 # Release Flags per Platform
 
-Put project-wide flags in `.cargo/config.toml` under `[target.<triple-or-cfg>]` rather than ad-hoc CLI flags or `[build]`: Cargo picks **one** `rustflags` source by precedence (`RUSTFLAGS` env > `target.<cfg>.rustflags` > `build.rustflags`), so `RUSTFLAGS` or tool-injected flags (e.g., `cargo-pgo`) override lower-precedence config.
+Put CPU-specific flags in the matching target table in `.cargo/config.toml`. Cargo's precedence is `CARGO_ENCODED_RUSTFLAGS`, then `RUSTFLAGS`, then the combined matching target triple and `cfg` entries, then `build.rustflags`. Check `cargo -vv` if a wrapper may supply environment flags and bypass the target table.
 
 ## Release profile (all platforms)
 ```toml
 [profile.release]
-opt-level = 3          # LLVM autovectorizes at 2 and 3 only
+opt-level = 3          # Start here for throughput and compare level 2
 lto = "thin"           # "fat" builds slower; measure if it pays
 codegen-units = 1      # more inlining/vectorization across CGUs, slower builds
 # panic = "abort"      # only when nothing uses catch_unwind
 ```
 - `[profile.bench]` inherits `[profile.release]`. Cargo already strips debuginfo when `debug = false`; set `debug = true` for profiler symbols. Cargo ignores `panic` for tests/benches.
-- `opt-level = "s"/"z"` emits **zero** vector instructions, and `"z"` blocks inlining. Keep `opt-level = 3` and shrink size downstream or per cold package (`[profile.release.package.<name>]`).
+- `"s"` and `"z"` prioritize size. `"z"` disables loop autovectorization. Vector instructions from intrinsics, copies, or other code generation can still appear, and inlining remains possible. Compare size and throughput on the target before choosing a level or applying it per package (`[profile.release.package.<name>]`).
 - `RUSTFLAGS` / config flags recompile dependencies; `std` stays at target baseline unless rebuilt with nightly `-Zbuild-std`.
 
 ## x86_64 baselines

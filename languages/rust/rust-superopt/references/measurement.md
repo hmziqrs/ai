@@ -29,7 +29,7 @@ fn bench(c: &mut Criterion) {
 criterion_group!(benches, bench);
 criterion_main!(benches);
 ```
-- **Release only**: debug builds do not autovectorize; set `opt-level = 3` for SIMD deps in dev/bench profiles.
+- **Inspect an optimized build**: benchmark with the shipping profile or an explicitly controlled comparison profile. Override dependency optimization only when intentional, and inspect emitted assembly to distinguish loop autovectorization from other vector instructions.
 - **Sweep cache regimes**: test below, at, and far above L2 (e.g. 4 KiB, 64 KiB, 4 MiB) to spot memory-bandwidth ceilings.
 - **Saved baselines**: `cargo bench -- --save-baseline main`, then `--baseline main`.
 - **Verify work happened**: assert a sanity sum; print a weak hash or use `std::hint::black_box` on inputs.

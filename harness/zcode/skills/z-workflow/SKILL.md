@@ -1,19 +1,18 @@
 ---
 name: z-workflow
-description: "Parallel-by-default workflow runner with zero global phase barriers: each area runs its own chain (implement -> optional audit/test/vision) directly in the checkout with no git worktrees. Use for multi-part tasks done fast."
+description: "Parallel-by-default workflow runner with zero global phase barriers. Each area implements and runs its requested checks directly in the checkout. Use for multi-part implementation tasks."
 ---
 
 # z-workflow — every area advances alone, in parallel
 
-One job: split the user's task into independent areas, then run every area's
-whole phase chain at the same time. Speed is the only goal; a phase of one
-area must NEVER block a different area.
+Split the task into independently owned areas and run their phase chains
+concurrently. Gate dependent steps within an area and keep unrelated work
+moving.
 
 ```
-            implement    audit      test      smoke
-auth        ████████►   done       done      ████►     ← auth is in smoke
-posts       ████►                                        …while posts still implements
-notifs      done        ████►      ████►                 ← notifs already past audit
+auth        implement → audit → test ─────────┐
+posts       implement ────────────────────────┼→ final report (+ requested smoke)
+notifs      implement → audit → vision ───────┘
 ```
 
 Built entirely on the bundled `dynamic-workflows` skill — ZCode's own workflow
@@ -29,9 +28,9 @@ that bite) — the launcher plans from that catalogue.
   implementation task and wants it fast.
 - The task genuinely splits into 2+ independent areas (different files,
   features, or modules).
-- Do NOT use it for a single small task — just do that inline, no workflow.
-  Not for research questions (use Explore agents), and not when the user
-  wants exhaustive verification — this skill is built for speed.
+- Use inline work for a single small task and Explore agents for research.
+  Keep requested verification and its round budget attached to the areas
+  that can run it.
 
 ## The flow — three steps, that is all
 
@@ -47,8 +46,9 @@ that bite) — the launcher plans from that catalogue.
    refuses the CreateWorkflow call from its context, it returns
    `{status:"ready", scriptPath, areas}` — then you load the
    `dynamic-workflows` skill and submit `CreateWorkflow` with
-   `path: scriptPath` yourself, script unmodified; its model pins travel
-   inside the script. Never edit or "improve" its script.
+   `path: scriptPath` yourself, script unmodified. Its model pins travel
+   inside the script. A run-wide model fallback requires confirmed platform
+   rejection of pins and disclosure in `notes`.
 3. **Relay the result.** Do not poll the run. The completion notification
    arrives on its own; report the conclusion and per-area outcomes honestly,
    including any area that failed or never converged.
@@ -59,11 +59,15 @@ that bite) — the launcher plans from that catalogue.
    own chain inside one fan-out (`Promise.all(areas.map(async area => …))`);
    the area's phases are chained inside its own callback. The ONLY joins are
    what genuinely needs every area: the final report, and an optional final
-   whole-tree smoke/full-suite gate. Nothing else waits for anything.
+   whole-tree smoke/full-suite gate. Within a chain, a step waits for its own
+   prerequisites and any shared device it needs.
 2. **All planning happens pre-workflow.** The launcher predetermines every
    area (files, approach, conventions) so the workflow executes without
-   decisions. Areas start directly at implement; there is no plan phase to
-   wait behind.
+   decisions. When implementation has a hard dependency, keep the steps
+   in one area and gate the dependent step on explicit success inside that
+   area's callback. For example, await the migration result before handing off
+   to the route implementer. A UI with a fixed contract can work independently.
+   If the migration fails, record the blocked route and continue other areas.
 3. **Optional phases are opt-in, straight from the brief.** Audit, unit
    tests, native/device testing, vision, browser checks, smoke — each runs
    ONLY if the user's original prompt mentions it. Unmentioned means absent:
@@ -88,7 +92,9 @@ that bite) — the launcher plans from that catalogue.
    runs ONCE at the final join, never per area. Shared physical resources —
    one device, one TUI session — serialize through a single device-operator
    subagent (its ask queue is FIFO); an area waits for the device itself,
-   never for another area's phase.
+   never for another area's phase. Put each requested device check on its
+   owning area's plan and queue it once its prerequisites succeed. Report
+   unavailable devices as unverified or blocked for the affected checks.
 5. **Small areas, disjoint files.** Each area is one concrete task finished
    in one sitting. No two areas write the same file; a shared file belongs to
    exactly one area, which also makes every dependent change to it. If an area
@@ -118,10 +124,10 @@ that bite) — the launcher plans from that catalogue.
    full skill-routing table, verbatim, because workflow subagents can load
    those skills; never a lossy summary and never a stale pasted copy. No
    match → plain implementer persona.
-8. **A live board, not a wall of logs.** The run publishes an areas board
-   (columns per phase: implementing, auditing, testing, done, failed) and
-   reports each area's transition as it happens — the pipelining is visible
-   while it runs.
+8. **Live status.** Report each area's transition on the areas board. Keep
+   execution failures, unmet prerequisites, and exhausted rounds distinct
+   in both the board summary and the final typed result. Mark an area done
+   after the requested work and gates succeed.
 9. **One area's failure costs one area.** Per-area errors are caught and
    reported; the run keeps the other areas' work.
 10. **Fresh script per task.** Never SaveWorkflow a script, never reuse a

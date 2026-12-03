@@ -17,7 +17,19 @@
 
 ## 2. `prost` vs `rust-protobuf` & Protobuf Mechanics
 
-- **Policy, not speed**: wire output is byte-identical. `prost` silently strips unknown fields on decode->re-encode (e.g. 322->278 B); `rust-protobuf` preserves them via `special_fields`. Use `rust-protobuf` (or raw byte passthrough) for proxies/relays/sidecars.
+- **Unknown fields**: use raw byte passthrough for a transparent relay. When a relay must mutate known fields, parse into a `rust-protobuf` 3.x message, change fields on that same value, and serialize it. `special_fields` retains unknown fields; rebuilding from known fields loses them. Verify by encoding a message with a newer schema, changing only the relay's known fields, and decoding the result with the newer schema. Assert unchanged values for unknown fields separately from the requested mutations. Equivalent decoded contents can have different wire bytes. [Rust protobuf unknown fields](https://docs.rs/protobuf/3.7.2/protobuf/struct.UnknownFields.html)
+
+```rust
+use protobuf::Message;
+
+fn update_progress(wire: &[u8], count: u32) -> protobuf::Result<Vec<u8>> {
+    let mut message = relay_schema::Progress::parse_from_bytes(wire)?;
+    message.count = count;
+    message.write_to_bytes()
+}
+```
+
+Here `relay_schema::Progress` is the generated message for the relay's schema. Test an added field using a second generated type. As a negative control, construct a new relay message populated with known fields and show the newer reader loses the added field. Also test malformed input to confirm the relay handles decode errors.
 - **Crate trap**: `protobuf` on crates.io mixes `rust-protobuf` 3.x (stable) and Google's 4.x upb line (pre-release versions).
 - **Wire sizing**: negative `int32`/`int64` varints always cost **10 bytes** (11 with tag)—use `sintN` (ZigZag, 2 B for -1) for negative-heavy fields. Field numbers `1..=15` use 1 tag byte (`16+` use 2). `oneof` adds **0 wire bytes**, but moving an existing field into a `oneof` breaks compatibility. 2 GiB message cap.
 
@@ -31,8 +43,8 @@
 ## 4. `bytes::Bytes` & Borrowing Rules
 
 - **`bytes::Bytes` (4 `usize`s)**: static, promotable `Vec` (`KIND_VEC`, 0 refcount until first clone), or `Shared` heap header (`KIND_ARC`, `#[cold]` CAS on first clone). `slice`/`split_to`/`split_off`/`freeze` are O(1); `is_unique()` gates `into_vec()` in-place reuse. `Bytes::from_owner` wraps external memory (e.g. mmap) behind a refcount.
-- **`BytesMut` recycling**: 1-KiB floor, pow2 up to `2^17`; `reserve()` reclaims via shift-back, and there is **no internal free-list pool**. Reuse via `split_to(n).freeze()`—never `mem::take`, which leaves capacity 0.
-- **`tonic` pipeline**: one persistent `BytesMut` per stream -> `DecodeBuf` -> `split_to(len).freeze()` = **1 alloc socket-to-message** when fields are `Bytes`.
+- **`BytesMut` recycling**: `split_to(n).freeze()` can share a frame without copying its payload and preserves the suffix capacity. An outstanding frame can pin the prefix. `mem::take` instead replaces the whole receive buffer with an empty one.
+- **`tonic` pipeline**: field-level sharing depends on the actual decoder input and field representation. Count allocations through the socket, decompressor and codec before claiming that a complete path is zero-copy.
 - **Moves & `Cow`**: Rust has no guaranteed move elision for large stack structs; heap-allocate for address stability (`Vec`/`Bytes` moves are 3–4 words). `Cow::Borrowed` shares pointers until the first `to_mut()`, which copies once.
 - **`MaybeUninit` caveat**: OS demand-zeroing means `vec![0; 64 MiB]` can look cheap (~5.6 us on macOS); `MaybeUninit`'s reliable win is **reused** buffers and avoiding double writes, not fresh OS pages.
 

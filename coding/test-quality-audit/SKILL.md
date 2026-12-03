@@ -20,7 +20,7 @@ Start with the requested module, recent escaped defect, or critical user flow. P
 - **Expected behavior:** specification, acceptance criteria, or known regression.
 - **Baseline:** relevant command, result, existing failures, and environment limits.
 
-Run the relevant existing checks before changing tests. If checks cannot run, continue static review and state that limitation. A failed baseline prevents attributing later failures to an audit probe; never claim a passing run that was skipped.
+Run the relevant existing checks before changing tests. If checks cannot run, continue static review and state that limitation. Establish a passing baseline for the specific check used by a sensitivity probe. An unrelated baseline failure remains a separate finding.
 
 Treat coverage, pass counts, and mutation scores as navigation aids rather than proof of fault detection—especially when the implementation itself may already be wrong.
 
@@ -37,7 +37,9 @@ For each sampled test, identify the behavior, input, expected outcome, and sourc
 | Repetitive cases | Do they protect distinct behaviors or the same case repeatedly? |
 | Unspecified ordering | Does the contract guarantee order? |
 
-Evaluate mocks in context: determine whether a mock excludes the interaction the test claims to validate, while preserving useful checks of interaction contracts. Missing failure history is a confidence gap—use a controlled fault when justified, but do not reject a useful regression test solely because it was written after implementation.
+When the expected value repeats production logic, derive concrete input/output examples from the contract or a separately implemented reference. For interacting conditions, exercise the intersection and cases holding each condition fixed while changing the other. Choose adjacent boundaries in the contract's unit: calendar boundaries in the specified time zone, comparison thresholds at and on either side of the cutoff, or input classes that should remain unaffected.
+
+Trace a mock to its seam. If it replaces the code that produces the output at risk, keep the real transformation and serialization in a narrow integration check, capture the outbound data with a fake transport, and assert the exact fields or bytes the downstream consumer sees. Keep an existing mock where the interaction it verifies is itself part of the contract.
 
 ## Check Protection Across Test Levels
 
@@ -45,7 +47,7 @@ Map the sampled critical flow to what unit, integration, and end-to-end checks e
 
 ## Use Mutation Evidence Selectively
 
-Use a bounded mutation probe when uncertainty about an assertion's sensitivity justifies its cost: introduce one reversible single-line fault in the target branch/predicate, run the scoped test, confirm whether it fails, and revert immediately. Prefer existing tooling and a small scope; do not install tools or add CI gates merely to complete an audit. For the full procedure, read [the mutation procedure](references/mutation-probes.md).
+Use a bounded mutation probe when uncertainty about an assertion's sensitivity justifies its cost. In a findings-only audit, describe the exact change and expected failing assertion; execute it only in isolation when authorized. Keep a passing control, introduce one reversible fault, run the same scoped command, and verify restoration afterward. For the full procedure, read [the mutation procedure](references/mutation-probes.md).
 
 - A behavior-attributable failure shows sensitivity to that specific fault.
 - A valid surviving mutation raises a question about the fault or requirement.
@@ -65,7 +67,7 @@ For findings-only audits, return proposals. When pruning is authorized, apply su
 
 ## Report Findings
 
-Rank findings by behavioral risk with path, observable evidence, impact, and proposed disposition, stating uncertainty where intent or execution evidence is missing:
+Rank findings by behavioral risk with path, observable evidence, user-visible impact, and proposed disposition. For each important gap, name a check that would expose the specific incorrect result. State uncertainty where intent or execution evidence is missing:
 
 ```text
 Path: tests/cart.test.ts

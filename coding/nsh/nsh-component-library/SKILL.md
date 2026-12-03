@@ -21,8 +21,8 @@ Point `nsh.json` at `"theme": "theme.json"` (shadcn `cssVars` format, overrides 
 {
   "cssVars": {
     "theme": { "radius": "0.5rem", "destructive-foreground": "#ffffff" },
-    "light": { "primary": "#4f46e5", "primary-foreground": "#ffffff", "up": "#16a34a" },
-    "dark": { "primary": "#818cf8", "primary-foreground": "#1e1b4b", "up": "#4ade80" }
+    "light": { "primary": "#4f46e5", "primary-foreground": "#ffffff", "dialog-action": "#075985", "dialog-action-foreground": "#ffffff" },
+    "dark": { "primary": "#818cf8", "primary-foreground": "#1e1b4b", "dialog-action": "#7dd3fc", "dialog-action-foreground": "#082f49" }
   }
 }
 ```
@@ -33,6 +33,7 @@ Point `nsh.json` at `"theme": "theme.json"` (shadcn `cssVars` format, overrides 
 - **Appearance & tokens:** tokens already follow light/dark appearance, so `dark:` next to a token class is usually redundant (design convention); hard API requirement: never copy a token value into a signal, or it will not update on appearance change.
 - Use `"theme"` for tokens read by both classes and Rust; `"tailwind"` extends Tailwind scales for classes only and overrides same-named tokens.
 - Name tokens by role (`up`, `surface-raised`), not component. Default theme lacks `destructive-foreground`—add it when drawing text on `destructive`.
+- For a local appearance, add a role pair such as `dialog-action` and `dialog-action-foreground` to both modes and select that pair through a typed prop only from the dialog subtree. Leave unrelated controls on the default `primary` pair. The app's token registry is shared. Keep scope in which variant each caller selects, and reserve host overrides for host branding.
 
 ## Wrapping Base Components
 
@@ -40,21 +41,35 @@ Keep TSX `props` whole (destructuring freezes snapshots and triggers bundler war
 
 ```tsx
 // ui/button.tsx
-import { type JSX, Text } from "nsh";
+import { type JSX, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 
 const variants = {
-  primary: "bg-primary active:bg-primary/90",
-  outline: "border border-border bg-background active:bg-accent",
-  danger: "bg-destructive active:bg-destructive/90",
-};
-const labels = { primary: "text-primary-foreground", outline: "text-foreground", danger: "text-destructive-foreground" };
+  primary: { surface: "bg-primary active:bg-primary/90", foreground: "text-primary-foreground" },
+  outline: { surface: "border border-border bg-background active:bg-accent", foreground: "text-foreground" },
+  danger: { surface: "bg-destructive active:bg-destructive/90", foreground: "text-destructive-foreground" },
+  dialogAction: { surface: "bg-dialog-action active:bg-dialog-action/90", foreground: "text-dialog-action-foreground" },
+} as const;
 
-export function Button(props: { label: string; variant?: keyof typeof variants; disabled?: boolean; onPress?: () => void; icon?: JSX.Element }) {
-  const v = () => props.variant ?? "primary";
+export type ButtonVariant = keyof typeof variants;
+
+export function Button(props: {
+  label: string;
+  variant?: ButtonVariant;
+  disabled?: boolean;
+  onPress?: () => void;
+  renderIcon?: (foregroundClass: (typeof variants)[ButtonVariant]["foreground"]) => JSX.Element;
+}) {
+  const style = () => variants[props.variant ?? "primary"];
   return (
-    <BaseButton disabled={props.disabled} onPress={props.onPress} class={`min-h-9 flex-row items-center justify-center gap-2 rounded-(--radius) px-4 py-2 transition-colors disabled:opacity-50 focus:outline-2 focus:outline-ring ${variants[v()]}`}>
-      {props.icon}<Text class={`text-sm font-medium ${labels[v()]}`}>{props.label}</Text>
+    <BaseButton disabled={props.disabled ?? false} onPress={props.onPress} accessibilityLabel={props.label}
+      class={`min-h-9 flex-row items-center justify-center gap-2 rounded-(--radius) px-4 py-2 transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring ${style().surface}`}>
+      {props.renderIcon && (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {props.renderIcon(style().foreground)}
+        </View>
+      )}
+      <Text class={`text-sm font-medium ${style().foreground}`}>{props.label}</Text>
     </BaseButton>
   );
 }
@@ -108,6 +123,9 @@ Later states override earlier ones (`hover` < `focus` < `active`), and `disabled
 
 ## Verification
 
-1. **Behavior:** `nsh test` verifies logic/a11y (`app.enabled("role:button[Delete]")`), not pixels.
-2. **Static classes:** `nsh build` warns on unknown classes and destructured props—treat all warnings as failures.
-3. **Visuals:** Headless tests do not draw; run `nsh test look.test.tsx --target macos` (or `ios`/`android`/`web`/`gpui`) with `app.screenshot(...)` in both `light` and `dark` color schemes and inspect the PNGs. Pair every background token with its own foreground token.
+| Check | Evidence |
+|---|---|
+| Type and token contract | Run `nsh check` and `nsh build` on a consumer. An unsupported variant must fail type checking, and each referenced surface and foreground class must build with that app's tokens. Check build warnings for unknown classes or destructured props. |
+| Name, state, and activation | Run `nsh test`. Inspect `app.accessibility("role:button[Delete]")` for one button named Delete and no decorative children. For the disabled control, assert `disabled: true`, a rejected press with `ERR_NSH_TEST_DISABLED`, and an unchanged action count. For the enabled control, assert one activation. |
+| Scoped appearance | Place one dialog-variant and one default control side by side. Set explicit light and dark modes. Check that each uses its own expected token pair in each mode, then switch the dialog variant and confirm the default control keeps its palette. |
+| Physical rendering and focus | Run a device spec, e.g. `nsh test tests/.device/Button.test.tsx --target macos`. Capture both modes and the enabled, disabled, and keyboard-focused states. Test Tab and Enter/Space on that target, inspect images for an unclipped focus ring and readable icon/label, and verify focus returns to the trigger when a dialog closes. Headless queries measure app state and style, while these captures measure native rendering. |

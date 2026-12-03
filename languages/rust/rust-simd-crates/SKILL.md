@@ -39,7 +39,7 @@ Prefer runtime-dispatched, stable-Rust crates (`memchr`, `aho-corasick`, `simdut
      Verify `zlib-rs feature "std"` via `cargo tree -e features -i zlib-rs`.
    - `memchr` and `aho-corasick` under `no_std` on x86_64 lose runtime AVX2/Teddy detection.
    - `bytecount` on x86_64 needs the opt-in `runtime-dispatch-simd` feature.
-   - `base64` >= 0.23: `general_purpose` stays scalar; use `base64::engine::simd::Simd` or its ISA-specific engines for SIMD.
+   - `base64` 0.23.1 exposes `base64::engine::simd::Simd` with `std` and `simd-unsafe` on x86-64/AArch64. The scalar `general_purpose` engines remain available. Match the existing alphabet, padding and trailing-bit rules, using `Simd::standard(PAD)` or `Simd::url_safe(NO_PAD)` only for those exact dialects and `GeneralPurpose` for unsupported targets or custom alphabets. Check your lockfile before choosing the API. [Base64 0.23.1 API](https://docs.rs/base64/0.23.1/base64/engine/simd/struct.Simd.html)
    - `httparse` under `no_std` disables SIMD in `build.rs`.
 
 ## Horizontal SIMD: metadata filtering
@@ -50,7 +50,7 @@ Prefer runtime-dispatched, stable-Rust crates (`memchr`, `aho-corasick`, `simdut
 |---|---|---|
 | JSON | `simd-json` (runtime dispatch, `&mut` input) | `sonic-rs` (serde drop-in, compile-time `avx2`+`pclmulqdq`; `lazyvalue` partial access) |
 | Byte / multi-pattern | `memchr` (or `bstr`), `aho-corasick` (Teddy <=64 patterns) | `regex` activates `memchr`/Teddy prefilters when patterns contain literals |
-| UTF-8 validation | `simdutf8` (`basic::from_utf8`) | `smoothutf8` (<=32 B ASCII); `simd_cesu8` (SIMD needs nightly); avoid `opt-level="z"` |
+| UTF-8 validation | `simdutf8` (`basic::from_utf8`) | Recheck errors with `std::str::from_utf8` when callers require its exact error type and offsets. |
 | Crypto hash | `blake3` (+`rayon` feature) | `blake2b_simd`/`blake2s_simd` (100% stable, runtime); not a password KDF |
 | Non-crypto hash | `xxhash-rust` (xxh3, compile-time, BSL-1.0) | `highway` (keyed, runtime); `ahash` (AES compile-time); `HashMap` uses SIMD metadata |
 | Checksums | `crc32fast` (IEEE), `crc32c` (Castagnoli) | `crc-fast` (generic CRC-16/32/64); `simd-adler32` (already in `png`/`miniz_oxide`) |
@@ -98,10 +98,12 @@ If no crate in the tables above fits and profiling (`rust-superopt`) confirms th
 - Then choose a stable portable-SIMD layer (`pulp`, `fearless_simd`, `wide`, `rten-simd`) from `references/crates-numeric-media.md` and author the kernel in `rust-simd-kernels`.
 
 ## Quick checklist before shipping a crate swap
-- [ ] Confirmed runtime dispatch (`std` / `runtime_detection` / `runtime-dispatch-simd`) on target OS/arch.
+- [ ] Name the resolved crate version, enabled features, supported CPU targets, and fallback when proposing the dependency change. Compile the intended feature combinations and identify the documented API for that release.
+- [ ] Inspect the resolved feature graph with `cargo tree -e features`, then confirm the hot path via optimized assembly and sampling or a backend diagnostic. When supported, run the same portable binary on an older CPU or restricted VM to exercise the fallback.
 - [ ] No `-C target-cpu=native` in release configs.
-- [ ] Criterion A/B on representative payloads in `--release` outside noise band.
-- [ ] Parity tests against the scalar oracle on edge cases (empty, tiny, adversarial escapes, invalid UTF-8).
+- [ ] Criterion A/B on short inputs, inputs near vector-width boundaries, and representative bulk inputs in `--release`. Compare valid and rejected inputs separately.
+- [ ] Compare the actual accelerated and prior implementations on valid and invalid inputs. Include short and vector-width boundaries and compare returned error variants/offsets when callers depend on them. For chained decoding/validation, also test the combined public API.
+- [ ] Keep the optimized path only where the full operation wins, including dispatch, allocation, and output construction. An owned text API can return `String::from_utf8(decoded)` directly while preserving its owned error payload. Compare that baseline before introducing a separate UTF-8 pass.
 
 ## Reference files
 - `references/crates-text-parsing.md` — full text/parsing/codec matrix, Nugine vs newer codecs, regex prefilters, Unicode/ICU4X patterns.

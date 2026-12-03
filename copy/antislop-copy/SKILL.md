@@ -34,14 +34,15 @@ Always keep conditions that affect a decision: compatibility, requirements, pric
 - Internal detail the reader does not need: agent workflows, repository layout, contributor steps, flags.
 
 Keep a setup command or working example when the reader needs it to act.
+For setup instructions, put supported environments and prerequisites before the steps. Put copyable commands on their own lines in a fenced block in execution order, keeping arguments and flags intact. Put the stated effect or safety limit next to the command it describes.
 
 ## Protect Facts
 
 - Add no facts, numbers, names, quotes, customers, or claims.
 - Keep attribution and scope. "Most of the 40 customers we interviewed" stays attributed. Never turn it into a general claim.
-- Leave prices, legal text, quotations, links, code, and identifiers unchanged.
+- Preserve prices, legal text, quotations, links, code, and identifiers exactly when they belong in the result. Omit internal identifiers from public copy.
 - Update counts when the list changes. "Three reasons" becomes "Two reasons" if one is removed.
-- If sources conflict, do not pick one silently or leak editorial notes into publishable copy; preserve the safest unconflicted wording (or mark the gap for review) and flag both values in the delivery summary.
+- If sources conflict, keep the uncontested facts in the publishable copy and list both conflicting values separately for review. Leave the disputed claim out of publishable copy. If the author explicitly asks for a marked-up draft, mark the gap without suggesting an unconfirmed value.
 - Flag unsupported competitor, certification, or security claims. Do not strengthen them.
 
 ## Style
@@ -59,4 +60,6 @@ Keep a setup command or working example when the reader needs it to act.
 
 ## Deliver
 
-Check each retained claim against the supplied source. Recheck counts, qualifiers, and cross-page facts. Return the edited files with a brief summary. Report conflicts and missing evidence. Do not explain every cut.
+Check each retained claim against the supplied source. Recheck counts, qualifiers, and cross-page facts. Deliver publishable copy with a brief separate note for decisions the author still needs to make, naming the conflicting facts and their sources when supplied.
+
+Before handing over public status or release copy, recheck every status label, recovery claim, and identifier against the supplied public facts. Leave internal ticket IDs and unsupported labels out of the copy, even if a note elsewhere flags them.

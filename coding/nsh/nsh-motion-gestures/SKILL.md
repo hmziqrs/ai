@@ -59,20 +59,81 @@ x.spring(0, { stiffness: 180, damping: 8 }); // defaults: stiffness 170, damping
 - Interpolations clamp by default (`extrapolate: "extend"` / `Extrapolate::Extend` to continue).
 - Reading a value is async (`await x.getValue()` / `x.value().await`). Create values in the owning component (unmounted components stop running loops). New animations interrupt smoothly (`finished: false`). Velocities are points/sec.
 
-Bind `pan={{ x }}`, `pinch={{ scale }}`, or `rotation={{ angle }}` (degrees) to move views on the UI thread:
+Bind `pan={{ x }}`, `pinch={{ scale }}`, or `rotation={{ angle }}` (degrees) to move views on the UI thread. This row has two resting positions. Keep the last completed one separately from the animated position, which can be interrupted anywhere.
 
 ```tsx
-<View
-  pan={{ x }}
-  onPanEnd={(e) => {
-    const projected = (e.value?.x ?? 0) + e.velocity.x * 0.2;
-    x.spring(projected < -48 ? -96 : 0, { velocity: e.velocity.x });
-  }}
-  style={{ translate: [x, 0] }}
-/>
+import { Text, View, createAnimatedValue, reduceMotion, signal } from "nsh";
+import { Button } from "nsh/base";
+
+export function SwipeRow(props: { title: string; onDelete: () => Promise<void> }) {
+  const openX = -96;
+  const x = createAnimatedValue(0);
+  const actionVisible = signal(false);
+  const deleting = signal(false);
+  const deleteFailed = signal(false);
+  let restX = 0;
+  let previousRest = 0;
+  let settleId = 0;
+
+  const settle = async (target: number, velocity: number) => {
+    const id = ++settleId;
+    if (reduceMotion()) x.set(target);
+    else if (!(await x.spring(target, { velocity })).finished) return;
+    if (id !== settleId) return;
+    restX = target;
+    actionVisible.set(target === openX);
+  };
+
+  const remove = async () => {
+    if (deleting()) return;
+    deleting.set(true);
+    deleteFailed.set(false);
+    try {
+      await props.onDelete();
+    } catch {
+      deleteFailed.set(true);
+      deleting.set(false);
+    }
+  };
+
+  return (
+    <View class="overflow-hidden">
+      <If when={actionVisible()}>
+        <View class="absolute right-0 top-0 bottom-0 w-24">
+          <Button disabled={deleting()} onPress={remove}><Text>Delete</Text></Button>
+        </View>
+      </If>
+      <View
+        class="bg-background"
+        pan={{ x }}
+        panActivation={{ activeOffsetX: 10, failOffsetY: 10 }}
+        onPanStart={() => {
+          ++settleId;
+          previousRest = restX;
+          actionVisible.set(false);
+        }}
+        onPanEnd={(e) => {
+          if (e.cancelled) {
+            void settle(previousRest, 0);
+            return;
+          }
+          const projected = (e.value?.x ?? previousRest) + e.velocity.x * 0.2;
+          void settle(projected < openX / 2 ? openX : 0, e.velocity.x);
+        }}
+        style={{ translate: [x, 0] }}
+      >
+        <Text>{props.title}</Text>
+      </View>
+      <Button disabled={deleting()} onPress={remove}>
+        <Text>Delete {props.title}</Text>
+      </Button>
+      <If when={deleteFailed()}><Text>Could not delete. Try again.</Text></If>
+    </View>
+  );
+}
 ```
 
-Binding one axis (`x` only) lets a parent vertical `Scroll` handle vertical drags natively. Grabbing a value mid-spring stops the spring at the current position.
+Binding `x` only lets a parent vertical `Scroll` handle vertical drags natively. Grabbing a value mid-spring stops it at the current position. The completion guard keeps an interrupted spring from revealing its action. The conditional action mounts only once the row settles open, with no covered hit target, focus stop, or accessibility node. Keep an equivalent visible action with stable focus. If your custom row can start a drag while its revealed action has keyboard focus, move focus to that visible action before removing the revealed one. A successful `onDelete` should remove the row. Adapt the reveal width and clamp or overscroll treatment to the action area.
 
 ## Responder, Scroll Conflicts & Reduced Motion
 
@@ -87,7 +148,15 @@ view()
     .on_responder_release(move |_: &ResponderEvent| at.set(None))
 ```
 - Only the innermost pressable responds (130 ms delay inside scroll views). Hit slop stays within parent bounds. `pointerEvents: "box-none"` passes empty-space touches through. Returning `true` from `onResponderGrant` blocks native scroll views in TSX (Rust blocks by default).
+- Give swipe actions a keyboard and screen-reader path via a visible control or `accessibilityActions`/`onAccessibilityAction`. Hide covered controls from focus and the accessibility tree while closed. Route every activation path through the same per-item guard against duplicate actions.
 - **Reduced motion:** Motions auto-adapt; for other animations check `reduceMotion()` (`reduce_motion()` in Rust) or `motion-safe:`/`motion-reduce:` classes (`ignoreReduceMotion: true` only for essential progress). Test with `open("./App.tsx", { reducedMotion: true, clock: {} })` and inspect real `--target` runs visually.
+
+## Verification
+
+| Layer | Checks |
+|---|---|
+| Headless | With `clock: {}`, test closed and open release, reduced-motion snap, and the visible equivalent action. Inject a cancelled release or test the row's settle logic directly. Cancel from both closed and open, including grabbing an unsettled spring, then assert that it restores the previous rest, the revealed action matches that rest, and deletion has zero calls. Resolve an interrupted spring late to catch stale visibility. |
+| Native | Run the explicitly selected device case on each supported touch backend with `nsh test <file> --target ios` or `--target android`. Check diagonal and vertical drags inside the parent scroll, near-threshold and fast releases, interruption, an OS cancel, reduced motion, and keyboard/screen-reader access to the equivalent action. A synthetic headless cancellation covers the application handler. Native scroll arbitration, focus, and pixels require platform evidence. |
 
 ## Review Checklist
 

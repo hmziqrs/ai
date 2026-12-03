@@ -33,13 +33,14 @@ Keep the work proportional to the change. Do not impose TDD or property testing 
 
 Existing implementation can explain setup and reachable paths, but cannot certify its own behavior as correct. Separate a captured observation from an approved requirement.
 
-Preserve existing user authorization and repository workflow without inventing new approval checkpoints, commit requirements, or delegation steps. Honor explicitly read-only human-owned acceptance suites without extending that lock to ordinary test files.
+Preserve existing user authorization and repository workflow. When acceptance files are read-only, add an isolated test in a writable test area with its own fixtures or read-only reuse. Leave protected tests, fixtures, and runner settings unchanged and inspect the diff for accidental changes before reporting.
 
 ## Write the Smallest Useful Behavioral Check
 
 Select the level that can expose the defect:
 
 - Assert the observable result, including the consequential error or boundary case.
+- Where a fixture adds uncertainty, give the regression and the nearest valid control separate cases with separate expected outcomes. The control exercises the same entry point and shows the rejection is specific to the defect.
 - Prefer a real interaction where mocking it would hide the failure being checked.
 - Use integration or end-to-end checks when the risk is in assembled behavior.
 - Avoid repetitive cases, coverage targets that add no distinct behavior, and copying flaky assumptions (such as unspecified collection ordering) from context.
@@ -48,7 +49,7 @@ Select the level that can expose the defect:
 
 For a bug fix, reproduce the agreed incorrect behavior before changing it when feasible. For TDD, write the behavior check before implementation:
 
-1. **Red:** run the new test and inspect its failure. Confirm the assertion exposes the missing or incorrect behavior (an import error, broken harness, or unavailable dependency does not establish red).
+1. **Red:** execute the regression on the unchanged implementation. Name the command, case, expected result, and actual assertion failure or output. An import error, broken harness, or unavailable dependency does not establish red. Check that the valid control passes if you added one.
 2. **Green:** make the smallest implementation change that satisfies the behavior, keeping expectations tied to the requirement while iterating.
 3. **Review:** check whether the implementation overfits the examples and whether refactoring improves it; make no extra edit if no useful refactor exists.
 4. **Verify:** rerun affected checks after changes, following repository policy.
@@ -59,7 +60,7 @@ Never delete, skip, or weaken an assertion to force green. If an authorized cont
 
 ## Capture Legacy Behavior
 
-Run the existing behavior, label captures as observed behavior (e.g. `currently_does_<behavior>`, or match the repo's test naming style), and flag suspicious output rather than silently normalizing it or calling it correct. Promotion into a requirement needs human judgment of intended behavior. For a characterization task, read [the capture procedure](references/characterization.md).
+Run the existing behavior before pinning it and record the observed output or error. Label captures as observations (e.g. `currently_does_<behavior>`) and keep them separate from contract regressions. A surprising or unavailable result stays an open observation until reproduced. Promotion into a requirement needs an authoritative decision. For a characterization task, read [the capture procedure](references/characterization.md).
 
 ## Check Properties When Justified
 

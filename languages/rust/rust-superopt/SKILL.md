@@ -12,11 +12,18 @@ Router for "make it faster" requests and owner of trustworthy baselines, release
 4. **Climb the lever ladder / route** (Steps 3–4) — or apply PGO/BOLT directly.
 
 ## Step 0 — Release-profile hygiene
-- Cargo defaults release to `opt-level = 3`; LLVM autovectorizes at `opt-level` 2 and 3 only (zero vector ops at 0, 1, `s`, `z`). `"z"` also blocks inlining.
+- Cargo defaults release to `opt-level = 3`. Compare 2 and 3 for hot loops. Size level `"z"` disables loop autovectorization, while explicit SIMD and fixed-size copies can still emit vector instructions and small functions can still inline. Inspect the optimized code for the actual target and toolchain.
 - SIMD-heavy crates (e.g. `zune-jpeg`) crawl in dev/test builds: set `opt-level = 3` per package in `[profile.dev.package.<name>]` if benchmarking through them.
-- Microbenchmark A/B `[profile.bench]`: pin `lto = "thin"` and `codegen-units = 1`, then re-verify the winner on your shipping profile.
+- Use the shipping profile for production-shaped measurements. For a diagnostic that removes cross-crate LTO and local ThinLTO, create a separate profile with `lto = "off"`. `lto = false` still permits local ThinLTO across codegen units. Check actual inlining or call boundaries in assembly, since ordinary cross-crate inlining can still happen.
+
+```toml
+[profile.inspect]
+inherits = "release"
+lto = "off"
+strip = "none"
+```
 - `-C target-cpu=native` is **non-distributable** (crashes on older CPUs). Shippable middle ground: `-C target-cpu=x86-64-v2/v3/v4` when fleet floor allows (`references/release-flags.md`).
-- Put project flags in `.cargo/config.toml` under `[target.<triple-or-cfg>]` rather than `[build]`: Cargo picks **one** `rustflags` source by precedence (`RUSTFLAGS` env > `target.<cfg>.rustflags` > `build.rustflags`), so `RUSTFLAGS` or tool-injected flags (e.g., `cargo-pgo`) override lower-precedence config:
+- Put CPU-specific flags in the matching target table in `.cargo/config.toml`. Cargo's precedence is `CARGO_ENCODED_RUSTFLAGS`, then `RUSTFLAGS`, then the combined matching target triple and `cfg` entries, then `build.rustflags`. If a PGO wrapper supplies an environment value, check `cargo -vv` to confirm the CPU floor reaches `rustc`:
 
 ```toml
 [target.x86_64-unknown-linux-gnu]
@@ -29,6 +36,7 @@ rustflags = ["-C", "target-cpu=x86-64-v3"] # only if fleet supports AVX2
 - Save and compare baselines (`cargo bench -- --save-baseline main`, then `--baseline main`). Treat criterion's ~±1% noise band as a starting threshold; verify significance against your runner's actual variance.
 - **Cold-state & small-N**: hot microbenchmarks miss i-cache/branch-predictor coldness; `95+%` of real `slice::sort` calls have `len <= 20`. Use `std::hint::black_box` on inputs and verify a sanity sum.
 - **Variance & CI gates**: buy runner variance (`CoV < 5%`) before trusting gates; gate on CIs or rolling history (`>= 4σ`), or use deterministic instruction counts (`gungraun` on Linux CI). Never trust `llvm-mca` alone — read asm and measure.
+- For causal comparison, keep target CPU, lockfile, toolchain, link inputs, stripping and debug metadata the same when varying LTO or optimization level. Build each arm into a separate target directory and interleave runs on identical input distributions. If shipping strip differs, build that exact profile for deployment verification and report its artifact size separately.
 
 ## Step 2 — Triage: compute vs memory vs lock vs IO
 | Evidence | Bucket | Route to |

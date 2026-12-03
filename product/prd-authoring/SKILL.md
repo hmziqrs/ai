@@ -23,6 +23,8 @@ Each stage expands one level; on gate failure, rerun only that stage. Planning n
 - **Upfront:** decompose every requested feature now (mark unknown paths/architecture as assumptions).
 - **Rolling:** plan first two milestones; decompose the next when its predecessor is ~70% done.
 - **Selected scope:** decompose one section/feature independently with stable IDs and dependency refs; split features needing >8 tasks.
+- **Small amendments:** use the existing section, format, and check vocabulary. Return the smallest diff that covers the agreed outcomes and related dependency references. An outcome such as keyboard activation leaves the interaction design open unless the brief specifies it. If no ID inventory was supplied, use the next-free ID symbolically and flag it for resolution against the PRD.
+- **Decision-dependent work:** keep the approved dependency graph, IDs, and milestone assignments unchanged until their owner authorizes a change. Record the conflicting edges, the milestone ordering impact, the deciding role, and the IDs it blocks. Offer conditional options in the decision note; put only approved edges and assignments into requirements or tasks. Write independently testable criteria now and defer outcomes that depend on unresolved access, eligibility, retention, or scheduling.
 
 ## 2. Levels, Size Rules & Identifiers
 
@@ -30,7 +32,7 @@ Each stage expands one level; on gate failure, rerun only that stage. Planning n
 |---|---|---|---|
 | 0 | Root | Vision, journeys, scope, NFRs, arch, milestones, index, done | 1 per product |
 | 1 | Section | Capability area + Foundations (`FND`) | 4–10 per product; 2–8 features |
-| 2 | Feature | One demoable user-observable behavior | 3–10 ACs; 2–8 tasks |
+| 2 | Feature | One demoable user-observable behavior | Up to 10 ACs and 8 tasks; minimum counts are advisory |
 | 3 | Task | One agent cycle (1 area, 1 PR) | `S` <=150 or `M` <=300 lines; no `L` |
 
 - **IDs:** Section `^[A-Z]{2,4}$` (`LB`), Feature `<CODE>-<n>` (`LB-2`), Task `<feature>.<n>` (`LB-2.4`), Criterion `<feature>.AC<n>` (`LB-2.AC3`), Assumption `A-<nnn>`, ADR `ADR-<nnn>`, Journey `J<n>`, Discovery `arch:<slug>` / `journey:<slug>` / `int:<slug>`.
@@ -97,8 +99,8 @@ Evidence: arch:<slug>, int:<slug>, journey:<slug>
 
 ## 4. Criteria, Tasks & Status Discipline
 
-- **Acceptance criteria:** strict `Given <context>, when <action>, then <one observable result>` order; split multi-outcome `then` clauses. Check must be `tests/<path>` or `parity:` / `lighthouse:` / `axe:` / `bundle:` + name. Ban unmeasurable words ("fast", "intuitive", "correctly").
-- **Tasks:** 1-sentence Goal, 1 relative Area path, `S` or `M` size only, `Satisfies` only from own feature, `Depends on` same/earlier milestone only, **no implementation steps**. First M0 task scaffolds repo and wires green CI checks (`typecheck`, `build`/`lint`, `test`, `test:acceptance`).
+- **Acceptance criteria:** strict `Given <context>, when <action>, then <one observable result>` order; split multi-outcome `then` clauses. Check must be `tests/<path>` or `parity:` / `lighthouse:` / `axe:` / `bundle:` + name. Ban unmeasurable words ("fast", "intuitive", "correctly"). The three-criterion minimum is a scope warning, so a narrow amendment can use fewer without adding unrequested behavior.
+- **Tasks:** 1-sentence Goal, 1 relative Area path, `S` or `M` size only, `Satisfies` only from own feature, `Depends on` same/earlier milestone only, **no implementation steps**. Carry feature dependencies to the tasks they affect. Check the proposed graph for cycles and forward edges. If a prerequisite is unsettled, leave its task unscheduled rather than moving an existing requirement to make the graph pass. First M0 task scaffolds a new repo and wires its required CI checks.
 - **Status & protection:** never put delivery-progress words (`todo`, `in-progress`, `done`) or checkboxes in `prd/` (those belong in the tracker); immutable lifecycle markers (`Status: dropped`, `superseded by ...`) on retired IDs are the sole exception. Builders read `prd/` and never edit `prd/`, `tests/acceptance/`, or `tests/parity/` (enforced via CI path check).
 
 ## 5. Lint, Critics & Review Gates

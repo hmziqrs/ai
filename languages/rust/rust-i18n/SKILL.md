@@ -90,6 +90,13 @@ gpui_kit::init(cx);
 - `gpui_component` keys only apply to component internals; `t!("gpui_component.Calendar.month.February")` in app code returns the key unless you define it.
 - Re-exported accessors: `use gpui_kit::component::{locale, set_locale};`.
 - Look up strings at render time and call `cx.notify()` / `cx.refresh_windows()` after `set_locale`—global locale changes do not trigger GPUI repaints.
+- If app and component translations disagree, inspect the resolved dependency graph (`cargo tree -d`, then `cargo tree -i rust-i18n@<version>`). Check that both sides use the intended shared locale implementation and verify the override and refresh APIs in the locked kit version. A runtime check should switch languages on an already-open window and assert the next render shows both an app string and an affected component string. Include a missing override to exercise component fallback.
+
+Use three distinct proofs for a shipped locale change:
+
+1. Edit an existing nested resource, then add one, and inspect `cargo build -vv` for the build script and crate recompilation. If the trigger fires but the key is stale, inspect the generator inputs and confirm the packaged executable is the one just built.
+2. Test generated lookup without process-global mutation using `t!("known.key", locale = "fr")`. In a fixture with distinct French and English values and English configured as fallback, assert direct translation, the English value for a French-only miss, and the original key for a miss in both locales (verified on rust-i18n 4.2.3).
+3. Use the existing GPUI integration harness, when available, to drive a locale change on the same open window. Check a render of both the app label and an affected component after the context refresh, including one missing override. A macro assertion alone does not exercise repainting.
 
 ## Extraction Tooling (`cargo i18n`)
 
@@ -97,9 +104,9 @@ gpui_kit::init(cx);
 
 ## Pitfalls
 
-- **Locale edits don't rebuild**: Cargo doesn't watch `locales/`. Add `build.rs` with `println!("cargo:rerun-if-changed=locales");`. If using a `rustc-wrapper` cache (e.g. `kache`), rebuild with `RUSTC_WRAPPER=""`.
+- **Locale edits don't rebuild**: if existing build triggers omit translations, emit `println!("cargo:rerun-if-changed=locales");` from `build.rs`. Cargo scans watched directories recursively. Verify both editing a nested locale file and adding a file via `cargo build -vv`. If Cargo runs the build script but output is stale, check the generator and retry without the `RUSTC_WRAPPER` cache. [Cargo change detection](https://doc.rust-lang.org/cargo/reference/build-scripts.html#rerun-if-changed)
 - **Silent wrong `i18n!` path**: compiles with empty `available_locales!()` and every `t!` returns its key. Touch a `.rs` file and run `RUST_I18N_DEBUG=1 cargo build` to print loaded paths.
 - **Silent override no-ops**: `extend!` called after `gpui_kit::init`, wrong namespace (must be `gpui_component`), or misspelled key/locale.
-- **Test leakage**: `set_locale` is process-global; restore the prior locale or isolate tests that mutate it.
+- **Test leakage**: `set_locale` is process-global. Use explicit-locale lookups for tests that can avoid mutation. For global behavior, isolate the cases in a separate process or serialize every test that accesses the shared locale and restore it even on failure.
 - **Territory fallback masking**: `zh-CN` silently falls back to `zh` if `zh-CN` is missing.
 - **RTL**: `set_locale` selects strings only; it does not mirror UI layout.

@@ -19,10 +19,19 @@ Use this skill only when no existing crate covers the operation (`rust-simd-crat
 
 ## Workflow spine
 1. **Baseline**: keep a scalar reference forever as the parity oracle; benchmark release builds only (`criterion`).
-2. **Inspect**: `cargo asm --lib <fn> --rust` for `vaddps`/`vmulps`/`vfmadd` (x86) or `fadd.4s`/`fmla` (aarch64). LLVM vectorizes at `opt-level` 2 and 3 only.
+2. **Inspect**: `cargo asm --lib <fn> --rust` for `vaddps`/`vmulps`/`vfmadd` (x86) or `fadd.4s`/`fmla` (aarch64). Compare optimized levels 2 and 3 for the target. Level `"z"` disables loop autovectorization, and vector instructions can still be emitted for explicit SIMD or copies.
 3. **Diagnose**: use `-C remark=loop-vectorize -C debuginfo=1` with `lto = "off"` for the diagnostic build. Cargo's `lto = false` still permits local ThinLTO across codegen units, which can suppress these remarks. Inspect the assembly too (`f32` dots often vectorize muls while keeping adds scalar).
 4. **Climb the ladder** (below), re-benchmarking each rung.
-5. **Verify**: parity-test non-multiple lengths + edge floats (`0.0`, `-0.0`, `MIN/MAX`, `INFINITY`, `NaN`); verify vector instructions in the shipping artifact (grep `cargo asm` in CI).
+5. **Verify**: test unaligned and non-multiple lengths, tiny inputs, and edge floats (`0.0`, `-0.0`, `MIN/MAX`, `INFINITY`, `NaN`). Inspect the hot loop and remainder in the shipping assembly. A vector load or multiply alone does not establish a vectorized reduction. Benchmark around the scalar/SIMD crossover.
+
+For a hand-vectorized patch, keep the dispatch wrapper, scalar implementation, and full-width kernel independently testable. Prove that the public wrapper selects a supported backend and that tests can force the scalar branch. Check lengths below, at, and above the vector width, an offset subslice, and realistic large inputs. Compare the measured shipping artifacts rather than extrapolating a large-buffer result to short inputs.
+
+## Floating-point contract
+
+- For reproducible results, keep the agreed operation/rounding order and avoid fused multiply-add or reassociation unless the contract calls for them. If output includes NaN bit patterns across targets, define a canonical representation. Test signed zeros and the relevant floating-point environment.
+- For approximate results, specify absolute as well as relative error near cancellation. Decide how NaN, infinity, signed zero, and subnormals are handled. Use an explicit bounded algorithm when an error guarantee is required. Rust's `algebraic_*` permits nondeterministic reassociation and does not promise a numerical error bound. [Rust floating-point algebraic operators](https://doc.rust-lang.org/std/primitive.f32.html#algebraic-operators)
+- Use `|actual - reference| <= atol + rtol * |reference|` only if those tolerances represent the domain's contract. Pick them from product error limits and verify against a wider-precision reference. Values near zero and overflow candidates need explicit cases. Keep exceptional inputs on a defined path if the SIMD algorithm assumes finite intermediates.
+- Feed full-width chunks to unaligned loads unless alignment is established, then handle the remainder without touching past either slice. Validate length compatibility at the boundary. Evaluate the same contract on the forced scalar fallback and on offset subslices.
 
 ```sh
 # Inspection commands
@@ -54,7 +63,8 @@ pub fn dot<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
 
 ## When to stop
 - **Stop at the target, not the maximum**: each rung adds maintenance cost and Amdahl caps the overall win.
-- **Autovectorization is a complexity cap, not a contract**: grep `cargo asm` output in CI so toolchain upgrades cannot silently scalarize hot loops.
+- **Autovectorization must survive toolchain changes**: gate on the named kernel's hot loop and reduction in CI. Inspect the loop body and backedge, because an isolated vector instruction in setup, a copy, or an unrelated function can pass a whole-artifact grep.
+- On x86, packed `vmulps`/`vaddps` versus scalar `vmulss`/`vaddss` distinguish operations even when both use `xmm`. A packed multiply with a chain of scalar adds is not a packed reduction. Use the loop-vectorizer remark to explain transformations to a scalar source loop, and inspect the actual deployed kernel and tail for hand-written intrinsics. When the stable toolchain emits no remark, inspect release assembly directly and report the limit of the diagnostic.
 - **Intrinsics don't scale across ISAs**: 3 algorithms × 5 ISAs × 2 types = 30 kernels; move to rung 2 if supporting >2 ISAs.
 
 ## Mixed precision: store narrow, compute wide

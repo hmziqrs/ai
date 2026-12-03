@@ -23,9 +23,11 @@ Row builders run **once per cell**, not once per item. When a cell is recycled f
 2. **Keep per-item state in external data keyed by id**, never create a `signal` inside a row (row signals travel with the recycled cell to other items).
 
 ```tsx
-// Right: reads post() inside JSX and stores likes keyed by id
+import { List, Text, View } from "nsh";
+
+// Reads post() inside JSX and stores likes keyed by id.
 const toggle = (id: number) => liked.update((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-<List testID="feed" each={posts()} estimatedItemSize={64} class="flex-1">
+<List testID="feed" each={posts()} keyExtractor={(post) => String(post.id)} estimatedItemSize={64} class="flex-1">
   {(post) => (
     <View class="flex-row p-4" onPress={() => toggle(post().id)}>
       <Text class="flex-1">{post().title}</Text>
@@ -49,19 +51,24 @@ Prove recycling with a test using `{ clock: {} }` that acts on row 2, scrolls se
 
 ## Data Updates & List Patterns
 
-- **Immutable updates & keys in TSX:** `List` diffs arrays by item identity (`===`) and uses `keyExtractor` to drive row reconciliation (as well as viewability tokens). Always set new arrays (`[...posts(), ...more]`), new item objects (`{ ...post, title }`), and a stable `keyExtractor`.
+- **Immutable updates & keys in TSX:** pass a new array, replace changed objects, and reuse unchanged ones. `List` matches by object identity (`===`) by default. Supply a stable `keyExtractor` when refreshed objects represent the same rows. The supplied keys also label viewability tokens.
 - **Sizing:** `List` is its own viewport—give it `flex-1` or explicit height, and set `estimatedItemSize` near typical row height (default 50).
 
 | Pattern | TSX | Rust |
 |---|---|---|
-| Chat (newest at bottom) | `inverted` | `.inverted(true)` |
+| Chat (item zero is newest, at bottom) | `inverted` | `.inverted(true)` |
+| Chat (data in reading order, newest at bottom) | `alignment="bottom"` | `.alignment(ListAlignment::Bottom)` |
 | Paging (older / newer) | `onLoadMore`, `loadMoreThreshold`, `onLoadMoreAtStart` | `.on_load_more(..)`, `.load_more_threshold(..)`, `.on_load_more_at_start(..)` |
 | Grid / Section headers | `numColumns` / `stickyHeaderIndices` (1 col, non-inverted) | `.columns(n)` / `.sticky_header_indices(..)` |
 | Follow end (non-inverted) | `maintainVisibleContentPosition={{ autoscrollToBottomThreshold: 40 }}` | `.follow_end(px(40.0))` |
 | Initial / programmatic scroll | `initialScrollIndex`, `ref.scrollToIndex({ index, viewPosition })` | `.initial_scroll_index(i)`, `list.scroll_to_index(...)` |
 | Viewability / Empty | `onViewableItemsChange`, `viewabilityConfig`, `empty` | `.on_viewable_items_change(..)`, `.viewability(..)`, `.empty(..)` |
 
-Guard `onLoadMore` with a `loading` flag against duplicate fires. For scroll-linked UI (e.g. hiding headers), bind `scrollValue={scroll}` instead of `onScroll`—it runs on the UI thread with zero JS per frame:
+- **Inverted chat:** keep the array newest-first. Prepend new messages and append older pages via `onLoadMore` (the older edge at the visual top). The list starts at the newest item and preserves distance from that end across updates. If opened at an older message, `onLoadMoreAtStart` can fill in newer messages. Use stable keys and verify the visible anchor on the target.
+- **Bottom-aligned chat:** keep the array oldest-first and append new messages. `onLoadMoreAtStart` prepends older pages while keeping the viewed rows in place. The view follows new content while at the newest end and stays anchored while the user reads above it. Where the pinned SDK lacks `alignment="bottom"`, use `inverted` or the non-inverted follow-end option from the table. [NSH list anchoring guide](https://nsh.dev/docs/lists/)
+- **Pagination:** reserve one request per paging direction before awaiting and snapshot its cursor and feed generation. Skip duplicate, refresh-pending, and exhausted calls. Commit rows and advance the cursor only for the live ticket. On refresh or thread switch, invalidate old tickets and reload the cursors. Deduplicate incoming rows by id. Keep errors retryable, stop non-advancing cursor loops, and make stale cleanup check ticket identity so it cannot clear a newer in-flight request. See [Paging controller](references/paging.md) for a concrete pattern.
+
+For scroll-linked UI (e.g. hiding headers), bind `scrollValue={scroll}` instead of `onScroll`—it runs on the UI thread with zero JS per frame:
 
 ```tsx
 const scroll = createAnimatedValue(0);
@@ -84,6 +91,14 @@ echo 'await app.press("text:Post 2")' | nsh test App.tsx --trace
 - High `mount items` or `Create`/`Delete` on a small tap indicates `.map()`/`dynamic` instead of `Each`/`List`, ternary branch rebuilds instead of `<If>`/`when`, or per-frame signals instead of animated values/`scrollValue`.
 - On devices: `nsh run --target android --trace --release` or `--target macos --fps --release`. In Rust tests: `config.trace = true` + `app.observe(..)`.
 - **CI budget:** Gate on deterministic `mount items` counts (not wall-clock timings on shared runners). Because `--trace` text formatting can vary across CLI versions, extract the action's `mount items` count resiliently (matching `mount items` / `items` on the action line) or assert counts directly via Rust `app.observe(..)`.
+
+| Scenario | Evidence |
+|---|---|
+| First frame and anchoring | Open a long fixed-height fixture and assert the newest item is visible. Scroll away from it, record a stable visible row and its `app.layout(selector)?.y`, then insert at the opposite edge. Assert the same row remains at the same coordinate within the fixture's layout tolerance. Verify following at the newest edge separately. |
+| Cell reuse and refresh | Toggle a visible row, scroll several viewports with `app.scroll("id:feed", distance)`, and check a known different visible row has default state. Scroll back, replace the items with freshly allocated objects with the same ids, and assert the marked row still owns the mark. Use row ids and scoped selectors. |
+| Overlapping pages | Hold one request with a controlled promise. Trigger the edge twice and assert one request for that cursor. Refresh before resolving it, start a request for the new cursor, then release the stale response. Assert that stale rows/cursor/error are ignored and that stale cleanup does not permit a duplicate new-cursor request. |
+
+Run the fixture with `nsh test List.test.tsx --trace`. Compare trace actions after initial layout completes and check native scroll behavior separately when the platform backend matters.
 
 ## Review Checklist
 
