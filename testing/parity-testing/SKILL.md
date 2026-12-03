@@ -35,6 +35,8 @@ Before all measurements, verify the document status and final URL against the ro
 
 Require a route-specific ready control inside `main` before comparing shared chrome. A generic heading can also appear on a login page served at the requested URL. If loading uses an opacity animation, wait for the route's explicit settled state, such as `aria-busy="false"` on a region that sets `aria-busy` during loading and an enabled primary action. Test a same-URL fallback and a loader that never settles. Both must fail before shared chrome is scored.
 
+For a route with shared chrome and an interactive main region, adapt the [checkout example](#checkout-example) using the recorded main structure, action, and result. Keep this spec alongside the chrome checks. Calibrate it with a page that has the right URL and controls but lacks a required landmark or section, and with a control that toggles without updating the recorded result. Each fault must fail its own assertion.
+
 ```ts
 // tests/parity/playwright.config.ts
 import { defineConfig } from '@playwright/test';
@@ -114,6 +116,46 @@ await expect(rows).toHaveText(['Alpha', 'Beta']);
 ```
 
 Compare the post-action region with the recorded reference structure when available. Keep this gate alongside product acceptance tests.
+
+### Checkout example
+
+Place this in a checkout parity spec and run it with the parity config. This example uses a seeded cart, a direct checkout URL, and a shipping selection that updates the total. Adapt the selectors, prices, and route contract to the recorded reference.
+
+```ts
+import { expect, test, type Page } from '@playwright/test';
+
+export async function verifyCheckoutParity(page: Page, expectedUrl: URL) {
+  const response = await page.goto(expectedUrl.href);
+  if (!response) throw new Error(`Expected a checkout document at ${expectedUrl.pathname}`);
+  expect(response.status()).toBe(200);
+  expect(response.request().redirectedFrom()).toBeNull();
+  expect(page.url()).toBe(expectedUrl.href);
+
+  const main = page.getByRole('main');
+  const express = main.getByRole('radio', { name: 'Express', exact: true });
+  const total = main.getByRole('status', { name: 'Order total' });
+  await expect(main).toHaveAttribute('aria-busy', 'false');
+  await expect(express).toBeVisible();
+  await expect(express).toBeEnabled();
+  await expect(main).toMatchAriaSnapshot(`
+    - heading "Checkout" [level=1]
+    - region "Order summary"
+    - group "Shipping":
+      - radio "Standard" [checked]
+      - radio "Express"
+    - status "Order total"
+  `);
+
+  await expect(total).toHaveText('$20.00');
+  await express.check();
+  await expect(total).toHaveText('$25.00');
+}
+
+test('checkout structure and shipping outcome @journey', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('Set the parity runner baseURL');
+  await verifyCheckoutParity(page, new URL('/checkout', baseURL));
+});
+```
 
 ## Parity Score per Archetype
 

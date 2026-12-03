@@ -25,7 +25,27 @@ Match information architecture, layout, components, and interactions—never log
    `{"url": "/models/model-a", "final": "/models/model-a", "status": 200, "statusSource": "browser-response", "redirects": [], "type": "text/html", "title": "Model A", "from": "/categories/coding", "cluster": "model-detail"}`
    Read redirect hops from browser network events when available. `performance.getEntriesByType('navigation')[0]?.responseStatus` provides only the final status on supporting browsers. For a single HTTP probe, resolve `Location` against the actual response URL and check its scheme, origin, route safety, robots rules, and budget before following. Record an unfollowed hop's status, sanitized destination, and reason, leaving final status unknown. A HEAD probe describes HEAD only. Canonicalize artifact URLs without erasing whether a redirect happened, and redact personal values from query strings, path segments, and headers.
    Enforce the brief's pagination cap before requesting or replaying a page. Count the first page once for each listing, including when `/items` and `/items?page=1` are aliases. At the cap, leave further links unvisited, record the cutoff, and build parity entries only from visited pages.
+   For 1-based numeric pagination, apply the same URL guard before each request, including resolved redirect destinations, and to every `url` and known `final` in `crawl.json` before publishing. Pass the brief's limit and the site's numeric parameter explicitly. For cursors or offsets, track the logical page number per listing as links are followed.
 2. Group URLs by path pattern (`/models/:slug`) and compare `main` (or `body`) 4-level tag/role skeletons via Jaccard similarity (start at `0.8`, tune and log in `assumptions.md`). Merge matching groups, split diverging ones, name `arch:<slug>`, and keep 2–3 sorted instances (first, middle, last; 1 for single-page archetypes).
+
+```python
+import re
+from urllib.parse import parse_qsl, urlsplit
+
+
+def check_url(url, limit, param):
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("expected a nonempty URL")
+    query = urlsplit(url).query
+    pages = [value for key, value in parse_qsl(query, keep_blank_values=True) if key == param]
+    if not pages:
+        return
+    if len(pages) != 1 or re.fullmatch(r"[0-9]+", pages[0]) is None:
+        raise ValueError(f"expected one numeric {param} value")
+    page = int(pages[0])
+    if not 1 <= page <= limit:
+        raise ValueError(f"{param}={page} is outside permitted pages 1–{limit}")
+```
 
 ### Hard Caps on All HTTP Requests
 
