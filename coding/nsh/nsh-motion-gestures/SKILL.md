@@ -158,6 +158,8 @@ view()
 | Headless | With `clock: {}`, test closed and open release, reduced-motion snap, and the visible equivalent action. Inject a cancelled release or test the row's settle logic directly. Cancel from both closed and open, including grabbing an unsettled spring, then assert that it restores the previous rest, the revealed action matches that rest, and deletion has zero calls. Resolve an interrupted spring late to catch stale visibility. |
 | Native | Run the explicitly selected device case on each supported touch backend with `nsh test <file> --target ios` or `--target android`. Check diagonal and vertical drags inside the parent scroll, near-threshold and fast releases, interruption, an OS cancel, reduced motion, and keyboard/screen-reader access to the equivalent action. A synthetic headless cancellation covers the application handler. Native scroll arbitration, focus, and pixels require platform evidence. |
 
+For an iOS simulator cancellation test, use `app.dragAndHold` and verify that the pan started. Switch to Home with a device controller, confirm the host left the foreground, then bring back the same running host. Require `onPanEnd` with `cancelled`, restoration of the prior rest and action visibility, and zero deletions. Exercise both a closed and an open row.
+
 ## Review Checklist
 
 - [ ] Zero signals written per frame or from `requestAnimationFrame` / `onScroll` for animation.

@@ -19,6 +19,10 @@ Each NSH host view runs an isolated engine (its own thread, VM, limits, and capa
 
 Homebrew ships mobile frameworks at `$(brew --prefix nsh)/libexec/embed/{ios,android}/`. Link `NativeShellDev.xcframework` / `nsh-dev.aar` in Debug only, and `NativeShell` / `nsh` in Release. Read the pinned AAR manifest for the deployment floor (the 0.8.0 AAR declares API 28).
 
+Check the versions of both the framework linked into the host and the CLI that builds the package. When the framework comes from Homebrew, check `brew list --versions nsh` separately from `nsh --version`. Pin a matching SDK and CLI for release fixtures and test a signed package with the default minimum runtime. [Versioned NSH distributions](https://nsh.dev/docs/installation/#installing-a-release)
+
+For a manual `swiftc` link against the 0.8.0 static iOS SDK, add `-framework Network` if the linker reports unresolved `_nw_path_*` symbols.
+
 Build release assets with `nsh build App.tsx --release --out MyApp/nsh` (`bundle.nshc`, `bundle.js`, `bundle.js.map`, `capabilities.json`, `app.json`, `assets/`). Add `nsh` as a folder reference on iOS or under `assets/nsh` on Android. **Security:** QuickJS does not validate bytecode—load `.nshc` only from app resources, dev servers, or verified `.nshpkg` packages, never raw storage.
 
 ## Setup Order & Platform Config

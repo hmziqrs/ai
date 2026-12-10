@@ -74,7 +74,7 @@ try (NshTrust trust = new NshTrust(new File(activity.getFilesDir(), "nsh"))) {
 }
 ```
 
-- **iOS and Android:** Swift `loadPackage` and Android `openPackage` verify and record the accepted `build` before health can be known. A failed first frame cannot make a lower build eligible. Forward-repair by publishing known-good code as a higher build signed by a currently authorized key. Use a trusted bundled fallback if the host supports it and preserve the trust state across failure and restart.
+- **iOS and Android:** Swift `loadPackage` and Android `openPackage` verify and record the accepted `build` before health can be known. In Swift, set `NshAppView.onError` before loading and require a visible frame or explicit readiness signal before declaring startup healthy. `loadPackage` can return package info while the runtime reports a startup error through `onError`. A failed first frame cannot make a lower build eligible. Forward-repair by publishing known-good code as a higher build signed by a currently authorized key. Use a trusted bundled fallback if the host supports it and preserve the trust state across failure and restart.
 - **GPUI:** Use `verify_package` then `run_package` and observe the first frame or another explicit health signal before `accept_package`. If health fails, keep the previous eligible content and do not accept the failed candidate. Sustain the same monotonic high-water policy for later activations.
 
 ## Capabilities, Limits & Hardening
