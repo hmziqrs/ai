@@ -38,7 +38,7 @@ z-project-init adds [specialists](harness/zcode/agents/) to match your project, 
 | Running tasks in parallel (ZCode only) | [z-workflow](harness/zcode/skills/z-workflow/SKILL.md) |
 | Setting up a project (ZCode only) | [z-project-init](harness/zcode/skills/z-project-init/SKILL.md) |
 | Shortening copy | [antislop-copy](copy/antislop-copy/SKILL.md) |
-| Cutting code comments | [code-comments](coding/code-comments/SKILL.md) |
+| Banning code comments | [code-comments](coding/code-comments/SKILL.md) |
 | Writing better tests | [test-quality-guardrails](coding/test-quality-guardrails/SKILL.md), [test-quality-tdd-agents](coding/test-quality-tdd-agents/SKILL.md), [test-quality-audit](coding/test-quality-audit/SKILL.md) |
 | Making Rust faster | [rust-superopt](languages/rust/rust-superopt/SKILL.md), [rust-simd-crates](languages/rust/rust-simd-crates/SKILL.md), [rust-simd-kernels](languages/rust/rust-simd-kernels/SKILL.md), [rust-parallel-cache](languages/rust/rust-parallel-cache/SKILL.md), [rust-fast-architecture](languages/rust/rust-fast-architecture/SKILL.md), [rust-string-perf](languages/rust/rust-string-perf/SKILL.md), [rust-succinct-structures](languages/rust/rust-succinct-structures/SKILL.md), [rust-service-comms](languages/rust/rust-service-comms/SKILL.md), [rust-embedded-storage](languages/rust/rust-embedded-storage/SKILL.md) |
 | Translating apps | [rust-i18n](languages/rust/rust-i18n/SKILL.md), [sveltekit-paraglide](languages/typescript/sveltekit-paraglide/SKILL.md), [astro-i18n](languages/typescript/astro-i18n/SKILL.md), [flutter-slang](languages/dart/flutter-slang/SKILL.md) |

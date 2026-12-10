@@ -84,6 +84,13 @@ versioning is [SemVer](https://semver.org/), released as git tags (`vX.Y.Z`).
 
 ### Changed
 
+- **`code-comments` now bans comments.** Zero is the standard, taken from the brand repository (16
+  comments in 123,000 lines). JSDoc, docstrings and one-line notes are out, public exports
+  included. One `why:` line survives, and is mandatory, when it records a fact about an outside
+  system that the code cannot show. Agents clean every file they edit and move units and failures
+  into code before deleting the comment that held them. Machine-read lines and license headers
+  stay. The description now loads the skill before any code change, and the copy-paste rule is a
+  pointer to it.
 - **Global Core is now 4 agents and 2 skills.** Global agents:
   `general-pro`, `general-flash`, `explore-flash`, `workflow-launcher`. Global ZCode
   skills: `z-workflow`, `z-project-init`. The 5 universal baseline skills in
